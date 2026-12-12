@@ -3073,6 +3073,8 @@ def install(g):
     _TITLE_TO_ICON = {}
     for _eid, _ed in mazmorra.EQUIPO.items():
         _TITLE_TO_ICON[str(_ed[0]).strip().lower()] = (_eid, _ed[1], None)
+    for _aid, _ad in TREX_ARSENAL.items():
+        _TITLE_TO_ICON[str(_ad[0]).strip().lower()] = (_aid, _ad[1], None)
     for _item in g['tienda'].ITEMS:
         _TITLE_TO_ICON[str(_item[1]).strip().lower()] = (_item[0], None, _item[3])
     for _mk, _mv in taller.MATERIALES.items():
@@ -3085,6 +3087,8 @@ def install(g):
         _rcat = str(_rv[0]) if isinstance(_rv, (tuple, list)) and _rv else 'material'
         _TITLE_TO_ICON[_rname] = (_rid, None, _rcat)
 
+    _MAT_LABELS_MAP = {str(_mv[0]).strip().lower(): _mk for _mk, _mv in taller.MATERIALES.items()}
+
     def patched_card(self, color, title, lines, title_fg=None, buttons=()):
         spec = getattr(self, '_next_card_icon', None)
         self._next_card_icon = None
@@ -3093,9 +3097,14 @@ def install(g):
         else:
             res = None
         try:
-            if spec is None and getattr(self, 'tab', '') in ('tienda', 'armeria', 'taller', 'mazmorra'):
-                clean_t = str(title or '').lstrip('•⚔🛡📿💍🍖📦🧪📜🃏💊🎩🔩✨ ').split('·', 1)[0].strip().lower()
-                spec = _TITLE_TO_ICON.get(clean_t)
+            pal_ov = None
+            if spec is None:
+                resolved = tamagtrex_fx.resolve_card_icon(
+                    getattr(self, 'tab', ''), title, lines, color, title_to_icon=_TITLE_TO_ICON
+                )
+                if resolved is not None:
+                    spec = resolved[:3]
+                    pal_ov = resolved[3]
             if spec is not None and hasattr(self, 'inner'):
                 children = self.inner.winfo_children()
                 if children:
@@ -3103,12 +3112,25 @@ def install(g):
                     c_kids = card.winfo_children()
                     if len(c_kids) >= 2:
                         iid, slot, cat = spec
-                        photo = tamagtrex_fx.get_icon_photo(tk_mod, iid, slot=slot, category=cat, scale=3, bg=cur_theme['bg2'])
+                        photo = tamagtrex_fx.get_icon_photo(
+                            tk_mod, iid, slot=slot, category=cat, scale=3,
+                            bg=cur_theme['bg2'], pal_override=pal_ov,
+                        )
                         if not hasattr(self, '_card_imgs'):
                             self._card_imgs = []
                         self._card_imgs.append(photo)
                         ilbl = tk_mod.Label(card, image=photo, bg=cur_theme['bg2'], bd=1, relief='flat')
                         ilbl.pack(side='left', padx=(6, 4), pady=5, before=c_kids[1])
+                        if 'tus materiales' in str(title or '').lower():
+                            for mlbl in c_kids[1].winfo_children():
+                                if isinstance(mlbl, tk_mod.Label):
+                                    mtxt = str(mlbl.cget('text') or '').lower()
+                                    for mname, mkey in _MAT_LABELS_MAP.items():
+                                        if mname in mtxt:
+                                            mph = tamagtrex_fx.get_icon_photo(tk_mod, mkey, scale=2, bg=cur_theme['bg2'])
+                                            self._card_imgs.append(mph)
+                                            mlbl.config(image=mph, compound='left', padx=4)
+                                            break
         except Exception:
             pass
         return res
@@ -3128,10 +3150,11 @@ def install(g):
         except Exception:
             pass
         try:
+            self._logo_img = tamagtrex_fx.get_icon_photo(tk_mod, 'rpg:trex', scale=2, bg=cur_theme['bg'])
             for w in self.win.winfo_children():
                 for child in w.winfo_children():
                     if isinstance(child, tk_mod.Label) and 'LIBRO DE LOGROS' in str(child.cget('text')):
-                        child.config(text='🦖 TAMAGTREX')
+                        child.config(text=' TAMAGTREX', image=self._logo_img, compound='left', padx=6)
         except Exception:
             pass
 
@@ -3845,6 +3868,12 @@ def install(g):
             b.grid(row=idx_t // 4, column=idx_t % 4, sticky='ew', padx=3, pady=3)
         ubox = tk_mod.Frame(self.inner, bg=cur_theme['bg2'], padx=10, pady=8)
         ubox.pack(fill='x', padx=8, pady=(8, 6))
+        try:
+            _uph = tamagtrex_fx.get_icon_photo(tk_mod, 'ui_nube', scale=2, bg=cur_theme['bg2'])
+            self._card_imgs.append(_uph)
+            tk_mod.Label(ubox, image=_uph, bg=cur_theme['bg2']).pack(side='left', padx=(0, 8))
+        except Exception:
+            pass
         self._btn(ubox, '🔄 Buscar actualización', lambda: a.check_updates(manual=True), cur_theme['accent'])
 
         tk_mod.Label(
