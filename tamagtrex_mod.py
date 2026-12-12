@@ -2694,26 +2694,101 @@ def install(g):
         except Exception:
             act_mod = None
     if act_mod is not None and not getattr(act_mod, '_tamag_upd_wrapped', False):
-        import hashlib as _hashlib
         import json as _ujson
+        import re as _re
+        import urllib.error as _uerr
+        import urllib.parse as _uparse
         import urllib.request as _ureq
+        from urllib.parse import urlparse as _urlparse
         act_mod._tamag_upd_wrapped = True
         try:
             if hasattr(act_mod, 'ALLOWED_HOSTS'):
-                if isinstance(act_mod.ALLOWED_HOSTS, set):
-                    act_mod.ALLOWED_HOSTS.update(('raw.githubusercontent.com', 'gist.githubusercontent.com'))
-                else:
-                    act_mod.ALLOWED_HOSTS = tuple(set(act_mod.ALLOWED_HOSTS) | {'raw.githubusercontent.com', 'gist.githubusercontent.com'})
+                act_mod.ALLOWED_HOSTS = frozenset(act_mod.ALLOWED_HOSTS) | {
+                    'raw.githubusercontent.com',
+                    'gist.githubusercontent.com',
+                }
         except Exception:
             pass
         orig_act_check = act_mod.check
+
+        def _fetch_web_page(url, timeout=10):
+            host = (_urlparse(url).hostname or '').lower()
+            allowed = set(getattr(act_mod, 'ALLOWED_HOSTS', ())) | {'github.com'}
+            if host not in allowed:
+                raise ValueError(f'Servidor no permitido: {host}')
+            req = _ureq.Request(
+                url,
+                headers={
+                    'User-Agent': 'TamaGT-rex-Updater/1.1',
+                    'Accept': 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
+                },
+            )
+            with _ureq.urlopen(req, timeout=timeout) as resp:
+                final_url = resp.geturl()
+                final_host = (_urlparse(final_url).hostname or '').lower()
+                if final_host not in allowed:
+                    raise ValueError(f'Redirección a un servidor no permitido: {final_host}')
+                return final_url, resp.read().decode('utf-8', 'replace')
+
+        def _github_web_check(repo_s, current):
+            parts = [p for p in repo_s.strip('/').split('/') if p]
+            if len(parts) != 2:
+                return None
+            owner, name = parts
+            latest_url = f'https://github.com/{owner}/{name}/releases/latest'
+            try:
+                final_url, page_html = _fetch_web_page(latest_url, timeout=10)
+            except _uerr.HTTPError as exc:
+                if exc.code == 404:
+                    return None
+                raise
+            if '/releases/tag/' not in final_url:
+                return None
+            tag_raw = final_url.split('/releases/tag/', 1)[1].split('?', 1)[0].split('#', 1)[0]
+            tag = getattr(_uparse, 'unquote', lambda s: s)(tag_raw).strip()
+            ver = tag.lstrip('vV').strip()
+            if not ver or act_mod.parse_version(ver) <= act_mod.parse_version(str(current)):
+                return None
+
+            body_m = _re.search(r'<div[^>]*class="[^"]*markdown-body[^"]*"[^>]*>(.*?)</div>', page_html, _re.S)
+            raw_body = body_m.group(1) if body_m else page_html
+            plain_body = _re.sub(r'<[^>]+>', '\n', raw_body)
+            plain_body = (
+                plain_body.replace('&amp;', '&')
+                .replace('&lt;', '<')
+                .replace('&gt;', '>')
+                .replace('&quot;', '"')
+                .replace('&#39;', "'")
+            )
+            sha_m = _re.search(r'sha256:\s*([0-9a-fA-F]{64})', plain_body)
+            if not sha_m and body_m:
+                sha_m = _re.search(r'sha256:\s*([0-9a-fA-F]{64})', page_html)
+            notes = _re.sub(r'sha256:\s*[0-9a-fA-F]{64}', '', plain_body)
+            notes = _re.sub(r'\n{2,}', '\n', notes).strip()
+
+            assets_url = f'https://github.com/{owner}/{name}/releases/expanded_assets/{tag_raw}'
+            _, assets_html = _fetch_web_page(assets_url, timeout=10)
+            exe_links = _re.findall(r'href="([^"]+/releases/download/[^"]+\.exe)"', assets_html, _re.I)
+            asset_name = str(getattr(act_mod, 'ASSET_NAME', 'Tamagtrex.exe') or 'Tamagtrex.exe').lower()
+            chosen = next((h for h in exe_links if h.lower().endswith('/' + asset_name)), exe_links[0] if exe_links else '')
+            dl_url = ('https://github.com' + chosen) if chosen.startswith('/') else chosen
+            if not sha_m and chosen:
+                row_m = _re.search(_re.escape(chosen) + r'.*?sha256:\s*([0-9a-fA-F]{64})', assets_html, _re.S)
+                if row_m:
+                    sha_m = row_m
+            return {
+                'version': ver,
+                'notes': notes[:300],
+                'url': dl_url,
+                'sha256': sha_m.group(1).lower() if sha_m else '',
+                'page': final_url,
+            }
 
         def patched_act_check(repo, current):
             repo_s = str(repo or '').strip()
             if not repo_s or 'mrnat87/mordisquitos' in repo_s.lower():
                 return None
             if repo_s.lower().startswith('https://'):
-                from urllib.parse import urlparse as _urlparse
                 host = (_urlparse(repo_s).hostname or '').lower()
                 allowed = set(getattr(act_mod, 'ALLOWED_HOSTS', ()))
                 if allowed and host not in allowed:
@@ -2731,7 +2806,10 @@ def install(g):
                         'page': str(info.get('page', repo_s)),
                     }
                 return None
-            return orig_act_check(repo_s, current)
+            try:
+                return orig_act_check(repo_s, current)
+            except (_uerr.HTTPError, _uerr.URLError, TimeoutError, OSError):
+                return _github_web_check(repo_s, current)
 
         act_mod.check = patched_act_check
 
