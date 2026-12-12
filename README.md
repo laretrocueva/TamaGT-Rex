@@ -4,7 +4,7 @@
 
 **TamaGT-Rex** es una mascota virtual *pixel-art* de escritorio para Windows (estilo Tamagotchi clásico con interfaz Negro y Verde) que vive sobre tu pantalla, reacciona en tiempo real a tu actividad en el PC y evoluciona desde un pequeño **Huevo Tamagotchi** hasta convertirse en un **Tamagtrex Supremo**.
 
-> ✨ *Agradecimientos a @Nat y su inspiración de "Mordisquitos", porque sin él, no hubiese sido posible mi alocada idea de crear TamaGT-Rex.*
+> ✨ *Agradecimientos a @MrNat87 y su inspiración de "Mordisquitos", porque sin él, no hubiese sido posible mi alocada idea de crear TamaGT-Rex.*
 
 ---
 
