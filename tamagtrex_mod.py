@@ -13,6 +13,10 @@ import traceback
 
 import tamagtrex_fx
 import tamagtrex_games
+import tamagtrex_rpg
+import tamagtrex_rpg_zelda
+import tamagtrex_rpg_undertale
+import tamagtrex_rpg_tactics
 import tamagtrex_story
 
 # --- 1. Black & Green Theme Scale ---
@@ -1457,7 +1461,7 @@ def install(g):
     data_dir = os.path.join(os.environ.get('APPDATA') or os.path.expanduser('~'), 'Tamagtrex')
     os.makedirs(data_dir, exist_ok=True)
     g['APP'] = 'Tamagtrex'
-    g['VERSION'] = 'V1.2.0'
+    g['VERSION'] = 'V2.1.0'
     g['UPDATE_REPO'] = 'laretrocueva/TamaGT-Rex'
     g['DATA_DIR'] = data_dir
     g['SAVE_FILE'] = os.path.join(data_dir, 'partida.json')
@@ -1468,6 +1472,10 @@ def install(g):
 
     juegos = g['juegos']
     new_game_classes = tamagtrex_games.build_games(juegos)
+    new_game_classes['rpg'] = tamagtrex_rpg.build_rpg_class(juegos)
+    new_game_classes['rpg_zelda'] = tamagtrex_rpg_zelda.build_zelda_class(juegos)
+    new_game_classes['rpg_undertale'] = tamagtrex_rpg_undertale.build_undertale_class(juegos)
+    new_game_classes['rpg_tactics'] = tamagtrex_rpg_tactics.build_tactics_class(juegos)
     for k, cls in new_game_classes.items():
         setattr(juegos, cls.__name__, cls)
 
@@ -1518,6 +1526,15 @@ def install(g):
         st['historia_activa'] = None
         st['ultima_historia'] = None
         st['ultimo_duelo'] = None
+        st['rpg'] = None
+        st['rpg_zelda'] = None
+        st['rpg_undertale'] = None
+        st['rpg_tactics'] = None
+        st['record_rpg_bosses'] = 0
+        st['record_rpg_dex'] = 1
+        st['record_rpg_zelda'] = 0
+        st['record_rpg_undertale'] = 0
+        st['record_rpg_tactics'] = 0
         st['update_repo'] = 'laretrocueva/TamaGT-Rex'
         for _, _, _, rkey, _ in tamagtrex_games.GAME_CARDS:
             st[rkey] = 0
@@ -1543,6 +1560,10 @@ def install(g):
         st['atributos'] = attrs
         if not isinstance(st.get('raid_helper'), dict):
             st['raid_helper'] = generate_random_helper(level_from_xp(st.get('xp', 0)))
+        st['record_rpg_bosses'] = int(st.get('record_rpg_bosses', 0) or 0)
+        st['record_rpg_dex'] = max(1, int(st.get('record_rpg_dex', 1) or 1))
+        for rk in ('record_rpg_zelda', 'record_rpg_undertale', 'record_rpg_tactics'):
+            st[rk] = int(st.get(rk, 0) or 0)
         return st
 
     g['default_state'] = patched_default_state
@@ -1687,6 +1708,10 @@ def install(g):
                 menu.insert_command(8, label='☄  Evento sorpresa ahora', command=self.trigger_surprise_event)
                 menu.insert_command(9, label='📖  Modo Historia', command=lambda: self.open_panel('historia'))
                 menu.insert_command(10, label='⚔  Modo Duelo (1v1 / 2v2)', command=self.open_duelo)
+                menu.insert_command(11, label='🌌  RPG: Crónicas de Sauria', command=lambda: self.start_window_game('rpg'))
+                menu.insert_command(12, label='🗡  RPG: La Leyenda de Sauria', command=lambda: self.start_window_game('rpg_zelda'))
+                menu.insert_command(13, label='💀  RPG: Sauria-Tale', command=lambda: self.start_window_game('rpg_undertale'))
+                menu.insert_command(14, label='🛡  RPG: T-Rex Emblem', command=lambda: self.start_window_game('rpg_tactics'))
         except Exception:
             pass
 
@@ -2616,6 +2641,21 @@ def install(g):
 
     def _new_game_end(self, kind, score, extra=0):
         st = self.state
+        if kind in ('rpg', 'rpg_zelda', 'rpg_undertale', 'rpg_tactics'):
+            rpg_rkeys = {
+                'rpg': ('rpg', lambda d: len(d.get('bosses_defeated', [])), 'record_rpg_bosses'),
+                'rpg_zelda': ('rpg_zelda', lambda d: 1 if d.get('ganon_defeated') else len(d.get('chests', [])), 'record_rpg_zelda'),
+                'rpg_undertale': ('rpg_undertale', lambda d: len(d.get('bosses_done', [])) + int(d.get('spared', 0) or 0), 'record_rpg_undertale'),
+                'rpg_tactics': ('rpg_tactics', lambda d: int(d.get('wins', 0) or 0), 'record_rpg_tactics'),
+            }
+            skey, fn, rkey = rpg_rkeys[kind]
+            rdata_st = st.get(skey) if isinstance(st.get(skey), dict) else {}
+            if kind == 'rpg':
+                st['record_rpg_dex'] = max(int(st.get('record_rpg_dex', 1) or 1), len(rdata_st.get('dinodex', ['trex_hero'])))
+            st[rkey] = max(int(st.get(rkey, 0) or 0), fn(rdata_st))
+            self._check_new_achievements()
+            self._game_done(rkey, st[rkey])
+            return
         cfg = {
             'tresenraya': ('record_tresenraya', score * 40 + extra * 15, score * 20 + extra * 8, True, 'exp_ter_1', 1),
             'ppt': ('record_ppt', score * 35, score * 18, True, 'exp_ppt_1', 1),
@@ -3612,6 +3652,35 @@ def install(g):
         orig_panel_juegos(self)
         st = self.app.state
         busy = self.app.away()
+        rpg_st = st.get('rpg') if isinstance(st.get('rpg'), dict) else {}
+        z_st = st.get('rpg_zelda') if isinstance(st.get('rpg_zelda'), dict) else {}
+        ut_st = st.get('rpg_undertale') if isinstance(st.get('rpg_undertale'), dict) else {}
+        tac_st = st.get('rpg_tactics') if isinstance(st.get('rpg_tactics'), dict) else {}
+        rpg_cards = (
+            ('rpg', '#ffd24c', '🌌⚔ CRÓNICAS DE SAURIA — RPG Pokémon + Final Fantasy',
+             'Aventura 2D híbrida: explora 6 zonas de Sauria, recluta 8 dinos aliados y frena a TERRA-X Corp. con drama y humor.',
+             f"Capítulo {int(rpg_st.get('chapter', 1) or 1)}/6 · Jefes derrotados: {len(rpg_st.get('bosses_defeated', []))}/6 · Dinodex: {len(rpg_st.get('dinodex', ['trex_hero'])) if rpg_st else 1}/9",
+             '🌌 Jugar Crónicas de Sauria'),
+            ('rpg_zelda', '#4cff7a', '🗡🌌 LA LEYENDA DE SAURIA — RPG Acción estilo Zelda',
+             'Acción top-down: rompe jarrones, vuela muros con bombas, dispara el Arco de Sílex, toca la Ocarina y vence a Ganon-Bot.',
+             f"Corazones máx.: {int(z_st.get('max_hearts', 6) or 6) // 2} · Reliquias: {len(z_st.get('chests', []))}/6 · Ganon-Bot: {'Derrotado' if z_st.get('ganon_defeated') else 'Activo'}",
+             '🗡 Jugar Leyenda de Sauria'),
+            ('rpg_undertale', '#c77dff', '🖤💀 SAURIA-TALE — RPG Moral + Esquiva estilo Undertale',
+             '¿Colmillo o Abrazo? Usa ACTUAR + PERDONAR, esquiva ataques con tu corazón ♥ y escucha el juicio final de Sans-Raptor.',
+             f"Ruta: {'Pacifista' if int(ut_st.get('killed', 0) or 0) == 0 else 'Guerrero'} · 🤝 Perdonados: {int(ut_st.get('spared', 0) or 0)} · Final: {ut_st.get('ending') or 'En curso'}",
+             '💀 Jugar Sauria-Tale'),
+            ('rpg_tactics', '#38bdf8', '🛡🔥 T-REX EMBLEM — RPG Táctico (Fire Emblem / Chrono / Souls)',
+             'Estrategia por casillas en 5 eras temporales: Triángulo de Armas (⚔>🪓>🔱), Combo Doble Chrono y Fogatas Estus.',
+             f"Era actual: {int(tac_st.get('stage', 0) or 0) + 1}/5 · Batallas ganadas: {int(tac_st.get('wins', 0) or 0)} · Estus: {int(tac_st.get('estus', 3) or 3)}",
+             '🛡 Jugar T-Rex Emblem'),
+        )
+        for r_kind, r_col, r_title, r_desc, r_prog, r_btn in rpg_cards:
+            lines = [(r_desc, FG, 'normal'), (r_prog, r_col, 'bold')]
+            if busy:
+                lines.append(('Está en una expedición, raid o capítulo. Espera a que vuelva.', DIM, 'italic'))
+            btns = [] if busy else [(r_btn, lambda k=r_kind: self.app.start_window_game(k), r_col)]
+            self._card(r_col, r_title, lines, title_fg=r_col, buttons=btns)
+
         for kind, title, desc, rkey, rlbl in tamagtrex_games.GAME_CARDS:
             lines = [(desc, FG, 'normal'), (f'{rlbl}: {fmt(st.get(rkey, 0))}', THEME_ACCENT, 'bold')]
             if busy:
