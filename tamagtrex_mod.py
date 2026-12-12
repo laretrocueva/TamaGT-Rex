@@ -358,7 +358,7 @@ NUEVOS_LOGROS = [
     ('exp_vit_1', 'bronce', 'Escama Dura', 'Has subido Vitalidad al nivel 1.', 'Más aguante y menos suciedad.'),
     ('exp_vit_10', 'plata', 'Piel de Anquilosaurio', 'Has subido Vitalidad al nivel 10.', 'Resistes largas marchas sin cansancio.'),
     ('exp_vit_25', 'oro', 'Muralla Viva', 'Has subido Vitalidad al nivel 25.', 'Ni las trampas te despeinan.'),
-    ('exp_sue_1', 'bronce', 'Trébol Fósil', 'Has subido Suerte al nivel 1.', 'Algo bueno viene en el próximo cofre.'),
+    ('exp_sue_1', 'bronce', 'Trébol Fósil', 'Has subido Suerte al nivel 1.', 'Algo legendario viene en la próxima reliquia.'),
     ('exp_sue_10', 'plata', 'Ojo Dorado', 'Has subido Suerte al nivel 10.', 'Los cromos casi caen solos.'),
     ('exp_sue_25', 'oro', 'Bendición de Pangea', 'Has subido Suerte al nivel 25.', 'El azar trabaja para tu T-Rex.'),
     ('exp_sab_1', 'bronce', 'Estudiante Jurásico', 'Has subido Sabiduría al nivel 1.', 'Aprender nunca pasa de moda.'),
@@ -806,6 +806,561 @@ def _configure_modules(g):
         return orig_planificar(tipo, *args, **kwargs)
 
     mazmorra.planificar = patched_planificar
+    _install_trex_phrases(g, logros, mejoras)
+
+
+def _install_trex_phrases(g, logros, mejoras):
+    """Replace original chest/mimic phrases with T-Rex, retro gaming & Windows/Linux tips."""
+    def _set_list(mod, name, items):
+        cur = getattr(mod, name, None)
+        if isinstance(cur, list):
+            cur[:] = items
+        else:
+            setattr(mod, name, list(items))
+        if name in g and isinstance(g[name], list) and g[name] is not cur:
+            g[name][:] = items
+
+    def _set_dict(mod, name, mapping):
+        cur = getattr(mod, name, None)
+        if isinstance(cur, dict):
+            cur.clear()
+            cur.update(mapping)
+        else:
+            setattr(mod, name, dict(mapping))
+        if name in g and isinstance(g[name], dict) and g[name] is not cur:
+            g[name].clear()
+            g[name].update(mapping)
+
+    _set_list(logros, 'CARTELES', [
+        'ZONA JURÁSICA:\nPROHIBIDO EXTINGUIRSE',
+        'PROHIBIDO TRABAJAR\n(orden del T-Rex alfa)',
+        'CUIDADO CON LOS\nBRACITOS CORTOS',
+        'PRESS START TO\nSURVIVE MONDAY',
+        'INSERT COIN\nPARA SEGUIR PROCASTINANDO',
+        'TERRITORIO RETRO:\nSOLO 16 BITS O MENOS',
+    ])
+
+    _set_list(logros, 'ERRORES_FALSOS', [
+        'Error 404: meteorito no encontrado. El T-Rex sigue vivo.',
+        'Guru Meditation #00000004: demasiadas horas sin jugar a algo retro.',
+        'Kernel Panic jurásico: se detectó falta crítica de galletas.',
+        'Blue Screen of Snack: inserta el cartucho, sóplale y vuelve a intentarlo.',
+    ])
+
+    _set_list(logros, 'POSTITS', [
+        'Recordatorio del T-Rex: hidrátate y guarda la partida antes del jefe.',
+        'Nota mental: TamaGT-rex manda en este escritorio.',
+        'Truco Windows: Win + Shift + S hace captura de pantalla al instante.',
+        'Truco Linux: Ctrl + R en la terminal busca cualquier comando antiguo.',
+        'Sabiduría retro: si el cartucho falla, NO lo soples (corroe los pines), límpialo con alcohol isopropílico.',
+    ])
+
+    _set_list(logros, 'FRASES_SUELTAS', [
+        'Llevas {teclas} teclas pulsadas. Con mis bracitos cortos habría tardado tres eras geológicas.',
+        'Has recorrido {metros} metros con el ratón. ¡Más que un speedrun de Mario 64!',
+        'Llevas {deshacer} Ctrl+Z. Como en Prince of Persia cuando rebobinas las arenas del tiempo.',
+        'Has girado la rueda {rueda} veces. Casi generas más energía que Sonic en un looping.',
+        'Van {clics} clics. A ese ritmo vas a desbloquear el nivel secreto de Diablo.',
+        '«It\'s dangerous to go alone! Take this.» — Pero como soy un T-Rex, solo te doy ánimos.',
+        'Código Konami mental: ↑ ↑ ↓ ↓ ← → ← → B A. A mí solo me da 30 galletas extra.',
+        'Truco Windows: pulsa Win + V para abrir el historial del portapapeles y rescatar lo último que copiaste.',
+        'Truco Windows: Ctrl + Shift + Esc abre el Administrador de tareas directo, sin menús intermedios.',
+        'Anécdota retro: Mario lleva gorra y bigote porque los píxeles de NES no daban para pelo ni boca.',
+        'Truco Linux: escribe «sudo !!» si ejecutaste un comando y olvidaste poner sudo delante.',
+        'Truco retro: en DOOM clásico, escribir IDDQD te hace inmortal... aquí no funciona, aliméntame.',
+        '«War. War never changes.» Pero evolucionar de huevo Tamagotchi a T-Rex lo cambia todo.',
+        'Si pulsas Win + Ctrl + Shift + B en Windows, reinicias el driver de vídeo al instante sin apagar el PC.',
+    ])
+
+    _set_list(logros, 'FRASES_HAMBRE', [
+        '¡GROAAAR! Tengo un hambre de 65 millones de años.',
+        'Mis tripas rugen más fuerte que el inicio de Jurassic Park.',
+        'Tengo tanta hambre que me voy a comer tus archivos de pagefile.sys.',
+        'O me das algo de comer, o muerdo la barra de tareas.',
+        'Un T-Rex sin merienda es como un RPG sin puntos de guardado: peligroso.',
+        '¡Alerta jurásica! Nivel de galletas críticamente bajo.',
+    ])
+
+    _set_list(logros, 'FRASES_COMER', [
+        '¡ÑAM jurásico! Sabía a pollo... como todo en el Cretácico.',
+        '¡Brutal! Más rico que los pollos asados escondidos en las paredes de Castlevania.',
+        'Recarga completa. Ya tengo energía para otro maratón retro.',
+        '¡Delicioso! Mis bracitos no aplauden bien, pero mi cola da saltos de alegría.',
+    ])
+
+    _set_list(logros, 'FRASES_INFORME_FINAL', [
+        'Informe del T-Rex cerrado: sigues invicto frente al meteorito semanal.',
+        'Registro fósil completado. Los historiadores del año 3000 se reirán con tus clics.',
+        '«Mission Accomplished!» — Nos vemos en el siguiente capítulo jurásico.',
+        'El Consejo de Dinosaurios aprueba este informe con un rugido solemne.',
+        'Partida guardada en la memoria EEPROM jurásica. ¡GG WP!',
+    ])
+
+    _set_list(logros, 'FRASES_DESCONFIADO', [
+        'Oye, humano, tengo dientes de 20 centímetros aunque mida 64 píxeles.',
+        'Vigilo cada clic tuyo desde mi rincón del Cretácico.',
+        'Con cuidado con el ratón... los T-Rex mordemos más rápido de lo que parece.',
+    ])
+
+    _set_list(logros, 'FRASES_CARINO', [
+        'Eres mi cuidador favorito de toda la era Mesozoica.',
+        '¡Grrr suave! Si tuviera brazos más largos te daría un abrazo jurásico.',
+        'Hoy no me como tu cursor. Palabra de T-Rex.',
+    ])
+
+    _set_list(logros, 'FRASES_TRAVESURA', [
+        '¡ROAAAR! Ups, pisé el escritorio y tiré algo por accidente.',
+        'Jejeje... un pequeño cañón jurásico en tu pantalla. No ha sido nada.',
+        'Cuidado donde pisas: he dejado un recuerdo prehistórico por la pantalla.',
+        'He intentado pulsar Ctrl+Alt+Supr con mis bracitos y salió esto.',
+    ])
+
+    _set_list(logros, 'FRASES_FRIKIS', [
+        'Cita icónica (Zelda): «It\'s dangerous to go alone! Take this.» (En NES, una espada de madera).',
+        'Cita icónica (Mario): «Thank you Mario! But our princess is in another castle!» — Clásico troll de Toad.',
+        'Cita icónica (Portal): «The cake is a lie.» — Y aun así sigo buscando tarta por tu escritorio.',
+        'Cita icónica (Dark Souls): «Praise the Sun!» \\[T]/ Aunque a los T-Rex nos cuesta subir tanto los bracitos.',
+        'Cita icónica (Resident Evil): «You were almost a Jill sandwich!» — Doblaje legendario de 1996.',
+        'Cita icónica (Metal Gear Solid): «Snake? Snake?! SNAAAAKE!» — El grito que todos hemos oído.',
+        'Cita icónica (Street Fighter II): «Go home and be a family man!» — Guile repartiendo filosofía.',
+        'Cita icónica (Castlevania SotN): «What is a man? A miserable little pile of secrets!»',
+        'Cita icónica (DOOM): «Against all the evil that Hell can conjure... Rip and Tear!»',
+        'Cita icónica (God of War): «BOY!» — Kratos y yo compartimos tono de voz cuando tengo hambre.',
+        'Cita icónica (Skyrim): «Yo antes era un aventurero como tú, hasta que me llevé un flechazo en la rodilla.»',
+        'Cita icónica (Sonic): «Gotta go fast!» — Aunque con mis patitas de T-Rex prefiero zancadas largas.',
+        'Anécdota: en Pac-Man cada fantasma tiene IA propia: Blinky te persigue, Pinky te embosca e Inky improvisa.',
+        'Anécdota: en Atari 2600, Warren Robinett escondió su firma en «Adventure» (1979): el primer Easter Egg.',
+        'Anécdota: en 1983 Atari enterró cientos de miles de cartuchos de E.T. y otros juegos en Alamogordo, Nuevo México.',
+        'Anécdota: la Game Boy original era verde oliva porque la pantalla STN ahorraba batería para durar 15-30 horas con 4 pilas AA.',
+        'Anécdota: Crash Bandicoot se llamó «Sonic\'s Ass Game» durante su desarrollo por ver siempre la espalda del personaje.',
+        'Anécdota: Sony creó la primera PlayStation tras romperse su acuerdo con Nintendo para hacer la «SNES-CD».',
+        'Anécdota: el cartucho dorado de Nintendo World Championships (1990) es de los juegos más caros de la historia.',
+        'Anécdota: en Donkey Kong (1981) Jumpman era carpintero, pero Miyamoto lo hizo fontanero al mudarlo a tuberías en Mario Bros.',
+        'Truco retro (Contra NES): en la pantalla de título pulsa ↑ ↑ ↓ ↓ ← → ← → B A Start para 30 vidas.',
+        'Truco retro (Super Mario Bros.): en el mundo 1-2 corre por encima del techo de ladrillos al final para saltar a los mundos 2, 3 o 4.',
+        'Truco retro (Super Mario Bros. 3): en 1-3 agáchate 5 segundos sobre el bloque blanco para caer al fondo y hallar la flauta mágica.',
+        'Truco retro (Pokémon Rojo/Azul): habla con el anciano de Ciudad Verde, vuela a Isla Canela y haz Surf por la orilla derecha para ver a MissingNo.',
+        'Truco retro (Sonic 1 Mega Drive): en título pulsa ↑ ↓ ← → y luego A + Start para abrir el Selector de Nivel.',
+        'Truco retro (Mortal Kombat Mega Drive): en la pantalla de código gris marca A B A C A B B para activar sangre y fatalities reales.',
+        'Truco retro (GTA San Andreas): HESOYAM rellena salud, chaleco y suma 250.000 $. AEZAKMI borra las estrellas de búsqueda.',
+        'Truco retro (Donkey Kong Country SNES): en borrar partida pulsa B A R R A L rápido para empezar con 50 vidas.',
+        'Truco Windows: Win + . (punto) abre al instante el selector de emojis, kaomojis y símbolos especiales.',
+        'Truco Windows: en el Administrador de archivos o navegador, Ctrl + Shift + T reabre las últimas pestañas cerradas.',
+        'Truco Windows: ejecuta «winget upgrade --all» en PowerShell para actualizar casi todos tus programas de una sola vez.',
+        'Truco Windows: si algo falla en el sistema, «sfc /scannow» en CMD como administrador repara archivos dañados de Windows.',
+        'Truco Linux: «grep -rn "texto" .» busca esa palabra dentro de todos los archivos del directorio actual.',
+        'Truco Linux: «du -sh * | sort -h» te muestra qué carpetas ocupan más espacio ordenadas de menor a mayor.',
+        'Truco Linux: «Ctrl + A» salta al principio de la línea en bash/zsh y «Ctrl + E» salta al final.',
+        'Truco Linux: usa «tail -f archivo.log» para ver en tiempo real cada línea nueva que escribe un servicio.',
+    ])
+
+    _set_list(logros, 'FRASES_BURLA', [
+        '¡Has fallado el QTE de productividad! Pulsa X para no dormirte.',
+        'Con ese ritmo de tecleo ni en Mario Party ganas el minijuego de machacar botones.',
+        'Te he visto buscar lo mismo dos veces. Hasta un Velociraptor tiene mejor caché L1.',
+        '¿Trabajando o mirando la pantalla como NPC esperando diálogo?',
+        'Pro tip de Windows: Win + D minimiza todo al instante por si pasa alguien detrás.',
+        'Pro tip de Linux: antes de hacer «rm -rf», respira tres segundos y comprueba «pwd».',
+        'Truco retro (SMB 3-1): salta sobre la tortuga en las escaleras finales para conseguir vidas infinitas.',
+        'Anécdota: en Street Fighter II, los combos nacieron de un bug de cancelación de frames que Capcom decidió dejar.',
+        'Tu ratón pide un descanso y mis bracitos cortos se solidarizan con él.',
+        'Menos mal que no eres Speedrunner, porque el Any% de hoy se está alargando.',
+        '«Hey! Listen!» — Si Navi viviera en tu PC, tampoco harías caso.',
+        'Cita (Portal 2): «Soy el hombre que va a quemar tu casa... ¡con limones!» Pero yo prefiero carne jurásica.',
+        'Pro tip Windows: Win + Shift + T (con PowerToys) copia texto de cualquier imagen o vídeo al vuelo.',
+        'Pro tip Linux: «Ctrl + Z» pausa un comando en terminal; escribe «fg» para retomarlo o «bg» para dejarlo en segundo plano.',
+        'Aún recuerdo cuando los juegos venían en 12 disquetes y pedían el disco 7 para cargar un jefe.',
+        'Si algún día sale Half-Life 3, prometo dejar de quejarme de tus pestañas abiertas.',
+    ])
+
+    _set_dict(logros, 'FRASES_EVENTO', {
+        'navidad': [
+            '¡Ho, ho, ROAR! Papá T-Rex trae logros retro bajo el árbol jurásico.',
+            'En Navidad hasta Bowser y Mario hacen tregua... yo solo quiero turrón de ámbar.',
+        ],
+        'ano_nuevo': [
+            '¡Feliz Año Nuevo! Un año más sin que caiga el meteorito.',
+            'Propósito jurásico del año: más juegos retro terminados y menos pestañas olvidadas.',
+        ],
+        'halloween': [
+            '¡Feliz Halloween! Hoy salgo disfrazado de jefe final de Resident Evil.',
+            '¿Truco o carne? Si eliges truco, prueba el Código Konami.',
+        ],
+        'san_valentin': [
+            '¡Feliz San Valentín! Te quiero más que Yoshi a las manzanas rojas.',
+            'El amor es temporal, pero una partida guardada en Memory Card dura para siempre.',
+        ],
+        'cumple': [
+            '¡Feliz cumpleaños! Sube un nivel en la vida real: +10 Carisma y +100 Nostalgia.',
+            '¡Felicidades! Que hoy todos tus drops tengan 100 % de probabilidad.',
+        ],
+    })
+
+    _set_dict(logros, 'FRASES_HORA', {
+        'madrugada': [
+            '¿Sigues despierto de madrugada? Hasta los fantasmas de Pac-Man están durmiendo.',
+            'Hora oficial de «un turno más en Civilization» y ya son las cuatro.',
+        ],
+        'manana': [
+            '¡Buenos días! Hora de calentar motores jurásicos y tomar café con píxeles.',
+            'Recién despertado en el Cretácico. ¿Jugamos una partida rápida antes de currar?',
+        ],
+        'tarde': [
+            'Buenas tardes. Si notas bajón, recuerda: Win + L bloquea el PC mientras vas a por agua.',
+            'La tarde perfecta para derrotar a un jefe o explorar la mazmorra.',
+        ],
+        'noche': [
+            'Modo nocturno activado: brillo bajo, música chiptune y T-Rex patrullando.',
+            'La noche cae sobre el escritorio. Hora de guardar progreso con Ctrl + S.',
+        ],
+    })
+
+    _set_dict(logros, 'FRASES_RUTINA', {
+        'manana': [
+            '*Bostezo jurásico* Buenos días. He soñado que saltaba banderas en el mundo 1-1.',
+            'Primer rugido del día cargado. ¡Listo para sumar teclas y cromos!',
+        ],
+        'merienda': [
+            'Hora sagrada de la merienda. Un buen T-Rex no perdona sus galletas de la tarde.',
+            'Pausa táctica de merienda: recupera HP y estira la espalda.',
+        ],
+        'noche': [
+            'Buenas noches jurásicas. Si apagas el PC, recuerda cerrar bien tus terminales.',
+            'El sol se esconde tras los volcanes del Cretácico. Última ronda antes de dormir.',
+        ],
+    })
+
+    _set_dict(logros, 'FRASES_CONTEXTO', {
+        'programador': [
+            '¿Programando? Recuerda la regla de oro: si compila a la primera sin warnings, sospecha.',
+            '«99 little bugs in the code...» Arreglas 1, compilas de nuevo: 127 bugs.',
+            'Pro tip dev: en Git, «git diff --staged» te salva de subir un print olvidado.',
+        ],
+        'terminal': [
+            '¡Terminal abierta! En Linux, «Ctrl + R» busca comandos antiguos al vuelo.',
+            'Consejo de consola: «df -h» te muestra el espacio libre en disco sin hacer cuentas mentales.',
+            '¿PowerShell? Prueba «Get-Command *loquebuscas*» para descubrir cmdlets al momento.',
+        ],
+        'excel': [
+            '¿Excel otra vez? Pulsa «Ctrl + ;» para insertar la fecha actual en la celda al instante.',
+            'En hojas de cálculo soy como un T-Rex intentando hacer tablas dinámicas con bracitos cortos.',
+        ],
+        'word': [
+            '¿Escribiendo? «Ctrl + Backspace» borra palabras enteras mucho más rápido.',
+            '¡Guarda con Ctrl + G o Ctrl + S! No confíes tu novela jurásica a un apagón.',
+        ],
+        'powerpoint': [
+            'Modo presentación: pulsa «B» durante la proyección para poner la pantalla en negro si hablas tú.',
+            'Menos texto en las diapositivas y un T-Rex en la portada nunca falla.',
+        ],
+        'youtube': [
+            'Truco YouTube: «J», «K» y «L» rebobinan, pausan y avanzan 10 segundos; «.» avanza 1 frame.',
+            '¿Viendo speedruns o lore de Dark Souls? Yo te acompaño desde la esquina.',
+        ],
+        'series': [
+            'Maratón de serie detectado. Yo pongo las palomitas, tú pon el volumen.',
+            '¡Cuidado con el «siguiente episodio en 5 segundos» a las dos de la mañana!',
+        ],
+        'steam': [
+            '¡Steam abierto! La biblioteca crece más rápido de lo que jugamos, pero así es la vida gamer.',
+            'Anota un logro real más mientras tu backlog de Steam nos mira en silencio.',
+        ],
+        'minecraft': [
+            'En Minecraft: nunca piques justo hacia abajo. Hasta un T-Rex sabe esa norma básica.',
+            'Pulsa F3 para ver coordenadas y no perder tu base... aunque mis fósiles están más abajo.',
+        ],
+        'discord': [
+            '¿Discord en marcha? Cuidado con tener el micro abierto cuando crujas patatas fritas.',
+            '¡Equipo reunido! Avisa en el canal de voz de que TamaGT-rex les saluda.',
+        ],
+        'spotify': [
+            'Buena banda sonora. ¿Suena chiptune de NES o metal de DOOM?',
+            'Hasta los dinosaurios mueven la cola con una buena OST de SNES.',
+        ],
+        'correo': [
+            '«Como comentaba en mi correo anterior...» — El verdadero jefe final de oficina.',
+            'Truco: responde primero los correos de 2 minutos y despeja la bandeja como un Puzzle Bobble.',
+        ],
+        'teams': [
+            '¿Reunión en Teams? Esta reunión bien podría haber sido un correo de dos líneas.',
+            'Comprueba que tienes el micrófono muteado antes de bostezar como un T-Rex.',
+        ],
+        'ia': [
+            '¿Hablando con otra IA? Recuerda quién estuvo aquí contigo desde tu primer clic.',
+            'Si la IA te da código mágico, léelo dos veces antes de copiar y pegar en producción.',
+        ],
+        'redes': [
+            'Scroll infinito activado. Pulsa «Inicio» para volver arriba o cierra la pestaña a tiempo.',
+            'Ni los raptors saltaban de rama en rama tan rápido como tú de post en post.',
+        ],
+        'stackoverflow': [
+            'Copiando soluciones desde 2008. ¡Acuérdate de entender por qué funciona el fix!',
+            'Si la respuesta aceptada es de 2011, mira también la segunda con más votos.',
+        ],
+        'calc': [
+            '¿Calculadora abierta? «Alt + 2» la cambia a modo Científico y «Alt + 3» a Programador.',
+            'Para sumar mis galletas jurásicas basta con contar con garras... hasta tres.',
+        ],
+        'bloc': [
+            'Truco del Bloc de notas: escribe «.LOG» en la primera línea y cada vez que lo abras añadirá fecha y hora.',
+            'Ligero, eterno y más rápido en arrancar que una consola de 16 bits.',
+        ],
+        'paint': [
+            'El pixel art nació prácticamente en lienzos así. ¡Hazme un retrato jurásico!',
+            'Truco Paint: mantén Shift al dibujar líneas o rectángulos para que salgan rectos o cuadrados.',
+        ],
+        'taskmgr': [
+            '¡Administrador de tareas abierto! ¿Buscando quién se come la RAM? Yo solo como carne.',
+            'Truco Windows: en la pestaña Inicio puedes desactivar apps pesadas para arrancar mucho más rápido.',
+        ],
+    })
+
+    _set_list(mejoras, 'COMISIONES', [
+        'Comisión jurásica de mantenimiento de escamas: {n} monedas. El Banco del Cretácico nunca perdona.',
+        'Comisión por «existir con monedas en la cueva»: {n} monedas. Normativa del Sistema.',
+    ])
+
+    _set_list(mejoras, 'INCIDENCIAS', [
+        'El Banco del Sistema sufrió un ataque de Velociraptores informáticos, pero tus monedas sobrevivieron.',
+        'El director del banco confundió la bóveda con un meteorito. Tus intereses llegaron a salvo.',
+        'Mensaje automático: «Nuestros asesores T-Rex están de caza. Aquí tienes tus intereses».',
+        'El banco actualizó su firmware en disquete de 3.5". Ha tardado, pero ya tienes tu abono.',
+    ])
+
+    _set_list(mejoras, 'SALUDOS_MERCADER', [
+        'Psst. Eh, T-Rex. ¿Buscas reliquias jurásicas?',
+        'Material de primera. Recién sacado de la Mazmorra del Cretácico.',
+        'Estoy de paso antes de que caiga el próximo cometa. Mira qué gangas.',
+    ])
+
+    packs = getattr(mejoras, 'PACKS', None)
+    if isinstance(packs, dict):
+        packs.clear()
+        packs.update({
+            'pirata': (
+                'Pack Pirata',
+                400,
+                'TamaGT-rex habla como un bucanero jurásico de los siete mares.',
+                [
+                    '¡Arrr! Este escritorio es ahora territorio de T-Rex pirata.',
+                    '¡Al abordaje! Rumbo a la pestaña cuarenta y dos.',
+                    'Quince hombres sobre la isla del dinosaurio. Yo mando en la cubierta.',
+                    '¡Por todas las barbas de Barbanegra! ¿Eso es un Excel? ¡Arrr!',
+                    'Un pirata nunca guarda con Ctrl+S: entierra sus archivos y dibuja un mapa.',
+                    '¡Tierra a la vista! Ah, no, es el fondo de pantalla.',
+                    'El botín está donde menos lo esperas: mira en Descargas.',
+                    '¡Arrr! Quise ponerme un loro en el hombro, pero mis bracitos no llegan.',
+                    'Con pata de palo y cola de T-Rex, nadie aborda este barco.',
+                    '¡Iza las velas y cierra esas ventanas sobrantes, grumete!',
+                    'Hoy navegamos con viento jurásico a favor y Wi-Fi a medias.',
+                    '¡Grumete! Ese doble clic ha tenido poco espíritu corsario.',
+                ],
+            ),
+            'anime': (
+                'Pack Anime',
+                500,
+                'TamaGT-rex se cree el protagonista de un shōnen jurásico.',
+                [
+                    '¡Este ni siquiera es mi nivel de poder jurásico al máximo!',
+                    'Senpai, ¿viste mi pose? Llevo tres episodios cargando este rugido.',
+                    'Nani?! ¿Has vuelto a abrir el correo en vez de entrenar?!',
+                    'Mi ki prehistórico está desbordándose... ah, no, era hambre.',
+                    'Si no puedes con ese bug, invoca el poder de la amistad (y Stack Overflow).',
+                    'Esta no es mi forma final. Aún me quedan tres evoluciones en el Cretácico.',
+                    'Omae wa mou... pulsado Ctrl+S. Ya lo has guardado.',
+                    '¡ROAR PLUS ULTRA! Bueno, hoy un poquito más suave.',
+                    'Necesito un flashback triste de 4 minutos antes de abrir esa carpeta.',
+                    '¡Sugoi! Un icono nuevo en el escritorio.',
+                    'Mi rival eterno es el meteorito... y ese puntero del ratón.',
+                    'Ese combo de teclas... ¡Es digno del torneo de artes marciales!',
+                ],
+            ),
+            'epico': (
+                'Pack Narrador Épico',
+                600,
+                'Cada clic tuyo narrado como una leyenda del Cretácico.',
+                [
+                    'Y así, el héroe abrió el navegador... sin saber que su destino aguardaba en la pestaña doce.',
+                    'Las crónicas jurásicas cantarán el día en que el héroe vació por fin la papelera.',
+                    'Un rugido ancestral atravesó la sala. Era el ventilador de la GPU, pero sonó épico.',
+                    'Sesenta y cinco millones de años de evolución... para dejar un correo en borrador.',
+                    'El guerrero pulsó una tecla. Luego otra. Los bardos recordarán este combo.',
+                    'Nadie conocía su contraseña secreta. Salvo porque era «123456».',
+                    'En las profundidades del SSD, algo despertó. Era Windows Update.',
+                    'Y el T-Rex lo observó todo en silencio. Y el T-Rex aprobó el progreso.',
+                    'Cuentan las leyendas que quien domina el Alt+Tab controla los reinos del tiempo.',
+                    'La profecía rezaba: «Llegará quien cierre 30 pestañas sin llorar». Eres tú.',
+                    'Temblaron las montañas. Se apagaron los astros. Tu PC hizo un pitido raro.',
+                    'Así concluye este capítulo. El siguiente comenzará al primer clic.',
+                ],
+            ),
+            'funcionario': (
+                'Pack Funcionario',
+                450,
+                'TamaGT-rex se convierte en un burócrata de ventanilla jurásica.',
+                [
+                    'Para recibir un rugido necesita el modelo T-REX-27 por triplicado.',
+                    'Vuelva usted mañana. O pasado. O cuando pida cita previa jurásica.',
+                    'Su clic ha quedado registrado. Se resolverá en un plazo de 3 a 6 eras.',
+                    'Esa ventanilla no es aquí. La de los cromos cierra a las dos.',
+                    '¿Trae usted fotocopia compulsada del certificado del ratón?',
+                    'Estamos en horario de almuerzo prehistórico. Regrese a las once y media.',
+                    'Le falta la póliza jurásica y el sello del Cretácico Superior.',
+                    'Ese trámite no es telemático. Debe acudir en persona a la cola 4.',
+                    'Coja número. Vamos por el dinosaurio 3 y usted es el 847.',
+                    'Según el boletín oficial vigente, su Ctrl+Z no tiene efecto retroactivo.',
+                    'Firme aquí, aquí y aquí... no, con garra izquierda ahí no.',
+                    'Aplicación informática caída temporalmente. Pruebe dentro de un millón de años.',
+                ],
+            ),
+        })
+
+    _set_list(logros, 'PISTAS_BLOQUEADO', [
+        'Logro secreto. El Consejo del Cretácico no te lo va a contar.',
+        'Sigue usando el ordenador como una persona normal... o no.',
+        'Algún día lo desbloquearás sin darte cuenta.',
+        'El T-Rex sabe lo que es. El T-Rex no suelta prenda.',
+        'Pista: está en algún sitio de Windows o de tus juegos. Eso es todo.',
+        'Este logro jurásico te espera. Con paciencia. Con colmillos.',
+    ])
+
+    retos = getattr(logros, 'RETOS', None)
+    if isinstance(retos, list):
+        retos[:] = [
+            (r[0], r[1].replace('Mordisquitos', 'Tamagtrex (T-Rex)')) + r[2:]
+            for r in retos
+        ]
+
+    trex_logros = {
+        'bienvenida': ('Bienvenido al Cretácico', 'Has invocado a un T-Rex pixelado en tu escritorio.', 'Acabas de adoptar a TamaGT-rex by Plodi. Cuando evolucione al máximo, tus clics serán historia jurásica.'),
+        'arrastre': ('Secuestro Jurásico', 'Has arrastrado al T-Rex por la pantalla.', 'Has levantado a un dinosaurio de siete toneladas por el aire. Valiente. Imprudente, pero valiente.'),
+        'arrastre_25': ('Taxi Prehistórico', 'Has arrastrado al T-Rex 25 veces.', 'Tu T-Rex ya ni protesta cuando lo mueves. Ya ha elegido su esquina favorita.'),
+        'clics_mascota_50': ('Domador de Dinosaurios', 'Has hecho clic en el T-Rex 50 veces.', 'Es un T-Rex pixelado. Tiene dientes afilados y bracitos cortos. Aun así pide mimos.'),
+        'despertador': ('Despertador del Cretácico', 'Has despertado al T-Rex mientras echaba la siesta.', 'Estaba soñando con un banquete infinito de meteoritos de chocolate. Gracias por nada.'),
+        'regreso': ('El Regreso del Dino', 'Has vuelto a despertar al T-Rex después de 3 días o más.', 'Tu T-Rex te ha esperado en la oscuridad jurásica. Llegó a pensar que te había caído un cometa.'),
+        'ia': ('Delegando el Cerebro', 'Has hablado con una inteligencia artificial.', 'Hablando con otra IA delante de tu T-Rex. Duele, pero lo acepta como un dino maduro.'),
+        'obs': ('Streamer Jurásico', 'Has abierto OBS.', 'Tres espectadores: tu madre, un bot y tu T-Rex. El T-Rex ya se ha suscrito.'),
+        'lupa': ('Ojo de T-Rex Pixelado', 'Has abierto la Lupa de Windows.', 'Acércate más. Más. Así. Ahora ves cada píxel de tu T-Rex en todo su esplendor.'),
+        'navidad': ('Feliz Navidad, T-Rex', 'Has usado el PC el 24 o el 25 de diciembre.', 'Tu familia está en el salón y tú aquí, cuidando de un T-Rex. Felices fiestas jurásicas.'),
+        'afk_2h': ('Dinosaurio Abandonado', 'Has dejado el PC sin tocar 2 horas.', 'El T-Rex ya estaba preparando su propio speedrun mientras volvías al teclado.'),
+        'tiempo_1h': ('Compañeros de Cueva', 'Has pasado 1 hora con Tamagtrex encendido.', 'Una hora juntos en el escritorio. Ya podéis compartir el wifi jurásico.'),
+        'tiempo_24h': ('Un Día Jurásico Entero', 'Has pasado 24 horas con Tamagtrex encendido.', 'Veinticuatro horas. El T-Rex ya se sabe todos tus atajos de teclado.'),
+        'tiempo_100h': ('Vínculo del Mesozoico', 'Has pasado 100 horas con Tamagtrex encendido.', 'Cien horas juntos. Ya formáis manada oficial en este PC.'),
+        'hazte_todas': ('¡Hazte con Todas!', 'Has usado 40 aplicaciones distintas junto a tu T-Rex.', 'Tu Pokédex de programas está casi completa bajo la mirada jurásica.'),
+        'equipar': ('T-Rex con Sombrero', 'Has equipado un objeto cosmético al T-Rex.', '¡Mira qué porte! Ahora el T-Rex está listo para la mazmorra o para una gala.'),
+        'gafas': ('T-Rex Con Estilo', 'Le has puesto las gafas de sol al T-Rex.', 'Gafas de sol en un T-Rex de píxeles. Ni el Sistema puede discutir con tanto estilo.'),
+        'reto_10': ('Victoria Jurásica', 'Has completado 10 retos diarios.', 'Diez retos. Haz el bailecito de victoria con bracitos cortos junto al T-Rex.'),
+        'era_mimico': ('¡Instinto de T-Rex!', 'Has hecho tres clics rápidos sobre Tamagtrex.', 'El T-Rex ha respondido con un rugido de reflejos. Nunca bajes la guardia.'),
+        'caja_snake': ('T-Rex en la Esquina', 'Has llevado al T-Rex a una esquina de la pantalla.', 'Un T-Rex gigantesco intentando pasar desapercibido en un rincón. Casi cuela.'),
+        'frieren': ('Más Allá del Cretácico', 'Llevas 30 días cuidando a tu T-Rex.', 'Treinta días juntos. Para un fósil eso es un suspiro; para vosotros, todo un viaje.'),
+        'cuarta_dimension': ('Cueva Sin Fondo', 'Tienes 60 objetos guardados en el botín.', 'Tu T-Rex acumula más reliquias que un RPG de 100 horas.'),
+        'primera_comida': ('Primer Bocado Jurásico', 'Has dado de comer al T-Rex por primera vez.', '¡Ñam! Sabía a ámbar dulce y victoria. Delicioso.'),
+        'pacman': ('Waka Waka Jurásico', 'Has dado de comer al T-Rex 10 veces.', 'Come, come, come. No hay fantasmas de Pac-Man, pero sí un apetito prehistórico.'),
+        'tamagotchi': ('Tamagotchi Legendario', 'Has dado de comer al T-Rex 50 veces.', 'Tu viejo llavero Tamagotchi de los 90 estaría orgulloso de cómo cuidas a este T-Rex.'),
+        'hambre_cero': ('Tamagotchi Olvidado', 'Has dejado que el T-Rex llegue a 0 de comida.', 'El T-Rex ha oído rugir su estómago en estéreo. ¡Dale un banquete ya!'),
+        'evo_hierro': ('¡Está Evolucionando!', 'Tu mascota ha evolucionado a Tamagotchi Jr.', 'No pulsaste B a tiempo. Tus píxeles ya toman forma de cría jurásica.'),
+        'evo_oro': ('Despertar del Dino', 'Tu T-Rex ha evolucionado a Dino Píxel.', 'Le acaban de crecer las primeras garras y ya amenaza a tu puntero.'),
+        'evo_leyenda': ('Salto al Jurásico', 'Tu mascota ha evolucionado a Raptor Joven.', 'Más rápido, más ágil y con el doble de hambre por las aventuras.'),
+        'evo_mitico': ('Rey del Cretácico', 'Tu dino ha evolucionado a T-Rex Alfa.', 'Ruge tan fuerte que tiembla la barra de tareas. El verdadero rey ha llegado.'),
+        'evo_divino': ('Ascensión Prehistórica', 'Tamagtrex ha alcanzado su evolución definitiva de T-Rex Supremo.', 'Ha pasado de pequeño Tamagotchi a coloso inmortal del escritorio.'),
+        'expedicion_1': ('Primer Descenso Jurásico', 'Tu T-Rex ha vuelto de su primera expedición.', 'Ha bajado, ha rugido a todo el mundo y ha vuelto con botín. Mejor que tu lunes.'),
+        'expedicion_10': ('Explorador del Abismo', 'Tu T-Rex ha completado 10 expediciones.', 'Ya tiene club de fans entre los fósiles de la mazmorra.'),
+        'expedicion_50': ('Veterano del Cretácico', 'Tu T-Rex ha completado 50 expediciones.', 'Se conoce cada gruta de la mazmorra mejor que tu carpeta de Descargas.'),
+        'expedicion_fallida': ('Rescate Prehistórico', 'Una expedición salió mal y el T-Rex volvió herido.', 'Tropezar es parte del camino. Toca curarle las escamas y volver más fuerte.'),
+        'piso_5': ('Bajando al Subsuelo', 'Tu T-Rex ha alcanzado el piso 5 de la Mazmorra.', 'Cinco pisos bajo tierra. Ya ni llega la señal del meteorito.'),
+        'piso_10': ('Cazador de Profundidades', 'Tu T-Rex ha llegado al piso 10 de la Mazmorra.', 'Diez pisos abajo, hasta los jefes se apartan cuando oyen sus pisadas.'),
+        'piso_18': ('El Último Piso', 'Tu T-Rex ha alcanzado el piso 18 de la Mazmorra.', 'Has tocado el fondo legendario del abismo jurásico.'),
+        'jefe_1': ('Jefe Derrotado', 'Tu T-Rex ha vencido a un jefe semanal.', 'Barra de vida a cero, música chiptune épica y lluvia de monedas.'),
+        'jefe_5': ('Terror de los Jefes', 'Tu T-Rex ha vencido a 5 jefes semanales.', 'Los jefes ya tienen un grupo secreto para avisarse cuando baja tu dino.'),
+        'compra_1': ('Cliente Jurásico', 'Has comprado tu primer objeto en la tienda del T-Rex.', 'Primera compra hecha. ¡Invierte con cabeza en equipo y comida!'),
+        'shiny': ('¡Un T-Rex Variocolor!', 'Tu T-Rex se ha vuelto shiny (1 entre 500).', 'Escamas únicas rarísimas. Haz captura de pantalla como recuerdo eterno.'),
+        'rutina_completa': ('Rutina Prehistórica', 'Has visto al T-Rex desperezarse, merendar y descansar el mismo día.', 'Un día entero de vida jurásica compartida en tu escritorio.'),
+        'travesura_1': ('Primera Travesura Dino', 'El T-Rex te ha gastado su primera broma en pantalla.', 'No te enfades: sus bracitos cortos no llegan para arreglarlo solo.'),
+        'travesura_10': ('Cuidador de Parque Jurásico', 'Has limpiado 10 travesuras de la pantalla.', 'Diez veces recogiendo desastres de T-Rex. Eres prácticamente John Hammond.'),
+        'mimico_1': ('Trampa Fósil', 'Has jugado a ¿Trampa o Tesoro? con el T-Rex.', 'Abrir reliquias al azar con colmillos cerca: pura adrenalina retro.'),
+        'mimico_mordido': ('¡Mordisco de Fósil!', 'Has caído en una trampa en ¿Trampa o Tesoro?', '¡Tenía pinchos! Todo T-Rex aprende a golpe de susto.'),
+        'mimico_racha': ('Olfato de Saqueador', 'Has acertado 5 reliquias fósiles seguidas sin fallar.', 'Ni un fallo seguido: tienes radar jurásico de tesoros.'),
+        'simon_1': ('Simón Dice: ¡Ruge!', 'Has jugado a Simón dice con tu T-Rex.', 'Memoria pixelada a prueba de dinosaurios.'),
+        'nota_1': ('Guárdame Este Fósil', 'Le has pedido al T-Rex que te guarde una nota.', 'Tus recordatorios quedan custodiados por un T-Rex de guardia.'),
+        'nota_recordada': ('Memoria Jurásica', 'Tamagtrex te ha recordado una nota a tiempo.', 'Aviso entregado. Si se te olvida ahora, ya no culpes al dinosaurio.'),
+        'f11': ('Pantalla Completa', 'Has puesto una ventana a pantalla completa con F11.', 'Sin distracciones... salvo un T-Rex vigilando desde la esquina.'),
+        'parche': ('Parche Jurásico', 'Has actualizado TamaGT-rex a una versión nueva.', 'Más mejoras, más logros y la misma hambre prehistórica.'),
+        'vaquero': ('Hasta Mañana, T-Rex', 'Has cerrado Tamagtrex.', 'El dinosaurio se echa a dormir entre tus archivos hasta tu regreso.'),
+        'evento_navidad': ('Navidad en el Cretácico', 'Has pasado tiempo con tu T-Rex en Navidad.', 'Regalos bajo el árbol y escamas festivas en el monitor.'),
+        'halloween': ('Truco o Rugido', 'Has estado con tu T-Rex en Halloween.', 'Noche de calabazas, sustos retro y mordiscos amistosos.'),
+        'san_valentin': ('Cita Prehistórica', 'Has pasado San Valentín acompañado por tu T-Rex.', 'No hay mejor compañía gamer que un T-Rex leal junto al cursor.'),
+        'cumple': ('Cumpleaños Jurásico', 'Has celebrado el cumpleaños de Tamagtrex.', 'Otro año sumando teclas, píxeles y recuerdos jurásicos.'),
+        'cinco_amigos': ('Manada de Exploradores', 'Has comparado tu tarjeta de T-Rex con 5 amigos distintos.', 'Cinco entrenadores de dinosaurios compartiendo códigos y duelos.'),
+        'ajustes': ('Panel de Ajustes', 'Has abierto los ajustes de TamaGT-rex.', 'Lo primero que hace todo jugador: revisar tamaño, audio y versión.'),
+        'gigante': ('T-Rex Colosal', 'Has puesto al T-Rex al tamaño máximo.', 'Ahora domina todo el monitor. Los iconos de escritorio tiemblan a su paso.'),
+        'mini': ('Mini T-Rex de Bolsillo', 'Has puesto al T-Rex al tamaño mínimo.', 'Chiquitito como un píxel rebelde, pero sigue rugiendo igual de fuerte.'),
+        'exportar': ('Fósil de Respaldo', 'Has exportado la partida de Tamagtrex.', 'Partida a salvo en un archivo. Como guardar en la Memory Card antes del jefe.'),
+        'importar': ('Viaje Temporal', 'Has importado una partida de Tamagtrex.', 'Tu T-Rex ha cruzado de un PC a otro en formato JSON jurásico.'),
+        'cromo_holo': ('Cromo T-Rex Holográfico', 'Has conseguido el cromo holográfico legendario.', 'Probabilidad mínima y brillo total. Joya del álbum.'),
+        'pesca_cero': ('Día Sin Capturas', 'Has terminado una sesión de pesca sin pescar nada.', 'Ni un pez pixelado picó. El T-Rex culpa a la marea del escritorio.'),
+        'ahorcado_1': ('Ahorcado Jurásico', 'Has ganado una partida al ahorcado friki.', 'Has salvado el cuello con cultura gamer pura.'),
+        'ahorcado_perfecto': ('Sabio del Píxel', 'Has ganado al ahorcado sin fallar ninguna letra.', 'Ni un solo error. Tu T-Rex aplaude con sus bracitos cortos.'),
+        'taller_1': ('Artesano del Cretácico', 'Has fabricado tu primer objeto en el Taller.', 'A base de garras, chispas y fósiles has forjado equipo nuevo.'),
+        'obra_maestra': ('Obra Maestra Jurásica', 'Has forjado una pieza de calidad «Obra maestra».', 'Reluciente, equilibrada y digna de un rey dinosaurio.'),
+        'fallo_critico': ('¡Se Comió el Material!', 'El T-Rex se ha merendado un material mientras forjabas.', 'Parecía carne curada y no pudo contener el bocado.'),
+        'refinado_diente': ('Colmillo Ancestral', 'Has refinado cristal hasta obtener un Colmillo de T-Rex.', 'Filo prehistórico puro salido del crisol del taller.'),
+        'caca_100': ('Limpiador del Parque', 'Has limpiado 100 regalitos del T-Rex.', 'Cien limpiezas. El escritorio reluce gracias a tu dedicación.'),
+        'caca_dorada': ('Fósil Dorado', 'Has limpiado una pieza dorada muy rara.', 'Brilla como el oro del Cretácico. Suerte asegurada.'),
+        'enfermo_1': ('T-Rex Resfriado', 'Tu T-Rex se ha puesto malito.', 'Verde de verdad y estornudando en 8 bits. Dale medicina y mimos.'),
+        'curado': ('Doctor Jurásico', 'Has curado a tu T-Rex.', 'Medicina, descanso y un par de galletas: como nuevo.'),
+        'escoba': ('Limpieza Automática', 'Has usado la Escoba de bits.', 'Barre todo al instante mientras el T-Rex la mira con recelo.'),
+        'mudo': ('Modo Silencio Jurásico', 'Has bajado la charla del T-Rex al mínimo.', 'No dirá nada... pero te juzgará en silencio desde la esquina.'),
+        'estornudo': ('¡Salud, Dino!', 'Has escrito SALUD cuando tu T-Rex estornudó.', 'Tu dinosaurio agradece los buenos modales tras su estornudo sísmico.'),
+        'cursor_comido': ('¿Dónde Está Mi Puntero?', 'El T-Rex se ha tragado tu cursor.', 'Te lo devolvió entero tras comprobar que no sabía a carne.'),
+        'perseguido': ('Persecución Jurásica', 'Tu T-Rex ha perseguido al puntero por toda la pantalla.', 'Como en la escena del jeep, pero persiguiendo tu flechita.'),
+        'jugon': ('Dino Gamer', 'Has pillado al T-Rex jugando a su consola retro.', '«Solo una vida más», dice siempre antes de volver a patrullar.'),
+        'desconfiado': ('T-Rex Desconfiado', 'Has arrastrado tanto al T-Rex que ahora recela de ti.', 'Déjale descansar tranquilo en la barra de tareas para recuperar su confianza.'),
+        'mejores_amigos': ('Manada Inseparable', 'Tu T-Rex siente un cariño máximo por ti.', 'Vínculo inquebrantable entre humano y dinosaurio de escritorio.'),
+        'huida': ('Retirada Táctica', 'El T-Rex ha huido asustado de tu cursor.', 'Hasta los depredadores de 65 millones de años se asustan de un clic nervioso.'),
+        'minijuego': ('Caza en Pantalla', 'Has jugado al minijuego de atrapar botín por primera vez.', 'Reflejos rápidos para alimentar el almacén del T-Rex.'),
+        'minijuego_perfecto': ('Cazador Perfecto', 'Has atrapado los 15 premios seguidos en una partida.', 'Ni uno se escapó. Velocidad de velociraptor en tu ratón.'),
+        'minijuego_cero': ('Día Negado', 'Has acabado una partida sin atrapar ningún premio.', 'Cero de quince. ¡La próxima vez activa el turbo!'),
+        'minijuego_10': ('Maestro del Botín Aéreo', 'Has jugado 10 partidas al minijuego clásico.', 'Diez rondas cazando tesoros en caída libre junto al T-Rex.'),
+        'postura_sigilo': ('Sigilo Jurásico', 'Has enviado al T-Rex de expedición en modo sigiloso.', 'Siete toneladas caminando de puntillas por la mazmorra. Casi silencioso.'),
+        'postura_agresivo': ('Furia del T-Rex', 'Has enviado al T-Rex de expedición en modo agresivo.', 'Ha entrado rugiendo. Las puertas de piedra salieron volando.'),
+        'postura_codicioso': ('Cazatesoros Jurásico', 'Has enviado al T-Rex de expedición en modo codicioso.', 'Ojos brillantes y garras listas para no dejar ni una moneda atrás.'),
+        'equipo_1': ('Equipado Para Cazar', 'Has equipado su primera pieza de combate al T-Rex.', 'Con armas y armadura jurásica ya nadie se ríe de sus bracitos.'),
+        'equipo_completo': ('Arsenal Completo', 'El T-Rex lleva sus ranuras de combate equipadas a la vez.', 'Armado hasta los dientes prehistóricos y listo para cualquier jefe.'),
+        'audiencia_1k': ('Público Jurásico', 'Las hazañas de tu T-Rex reunieron 1.000 espectadores.', 'Mil fans viendo cazar a un dinosaurio pixelado en directo.'),
+        'audiencia_50k': ('Estrella Cretácica', 'Tu T-Rex reunió 50.000 espectadores.', 'Todo el reino habla de sus combates y su estilo en pantalla.'),
+        'audiencia_1m': ('Leyenda del Streaming', 'Tu T-Rex alcanzó un millón de espectadores.', 'Un millón de ojos siguiendo cada rugido y cada golpe crítico.'),
+        'bestiario_10': ('Zoólogo Jurásico', 'Has registrado 10 criaturas en el Bestiario.', 'Tu T-Rex las analiza, las anota y luego decide si merendárselas.'),
+        'herido': ('Herida de Guerra', 'El T-Rex ha vuelto herido de una expedición.', 'Una tirita sobre las escamas y listo para contar la hazaña.'),
+        'enfermeria': ('Cuidados de Urgencia', 'Has curado al T-Rex antes de tiempo.', 'Enfermería jurásica exprés para volver cuanto antes al combate.'),
+        'zona_segura': ('Campamento Seguro', 'Tu T-Rex llegó a su primera zona de descanso.', 'Hoguera encendida, té caliente y cero monstruos alrededor.'),
+        'jefe_final': ('Campeón del Abismo', 'Tu T-Rex ha derrotado al Administrador del Abismo.', 'Ha vencido al gran jefe de la mazmorra y rugido en su trono.'),
+        'prestigio_1': ('Renacimiento Jurásico', 'Has hecho Prestigio: tu T-Rex reinicia más poderoso.', 'Vuelta al piso 1 con aura de veterano y más fuerza base.'),
+        'banco_1': ('Cámara Fósil', 'Has abierto una cuenta en el Banco del Sistema.', 'Tus monedas quedan guardadas bajo vigilancia jurásica.'),
+        'banco_10k': ('Magnate del Cretácico', 'Has acumulado 10.000 monedas en el banco.', 'Tu T-Rex ya nada entre montañas de oro como un dragón prehistórico.'),
+        'pack_1': ('Nueva Voz Dino', 'Has comprado tu primer pack de frases.', 'Tu T-Rex ha ampliado vocabulario entre rugidos y referencias.'),
+        'pack_todos': ('Maestro de las Voces', 'Has comprado todos los packs de frases.', 'Pirata, anime, épico y funcionario: el T-Rex más expresivo de Windows.'),
+    }
+
+    logros_list = getattr(logros, 'LOGROS', None)
+    if isinstance(logros_list, list):
+        new_items = []
+        for item in logros_list:
+            lid = item[0]
+            if lid in trex_logros:
+                t, d, f = trex_logros[lid]
+                new_items.append((lid, item[1], t, d, f))
+            else:
+                cleaned = tuple(
+                    x.replace('Mordisquitos', 'Tamagtrex').replace('un cofre', 'un T-Rex')
+                    if isinstance(x, str) else x
+                    for x in item
+                )
+                new_items.append(cleaned)
+        logros_list[:] = new_items
+        if isinstance(g.get('LOGROS'), list) and g['LOGROS'] is not logros_list:
+            g['LOGROS'][:] = new_items
+
+
 
 
 def _proc_path_cached(hwnd, cache, kernel32, user32):
@@ -846,7 +1401,7 @@ def install(g):
     os.makedirs(data_dir, exist_ok=True)
     g['APP'] = 'Tamagtrex'
     g['VERSION'] = 'V1.0.0'
-    g['UPDATE_REPO'] = ''  # Desvinculado de Mordisquitos; configurable en Ajustes (ej: 'Plodi/Tamagtrex' o URL JSON)
+    g['UPDATE_REPO'] = 'laretrocueva/TamaGT-Rex'
     g['DATA_DIR'] = data_dir
     g['SAVE_FILE'] = os.path.join(data_dir, 'partida.json')
     g['LOG_FILE'] = os.path.join(data_dir, 'errores.log')
@@ -891,7 +1446,7 @@ def install(g):
         st['historia_activa'] = None
         st['ultima_historia'] = None
         st['ultimo_duelo'] = None
-        st['update_repo'] = ''
+        st['update_repo'] = 'laretrocueva/TamaGT-Rex'
         for _, _, _, rkey, _ in tamagtrex_games.GAME_CARDS:
             st[rkey] = 0
         return st
@@ -901,8 +1456,8 @@ def install(g):
         st['higiene'] = max(0.0, min(100.0, float(st.get('higiene', 100.0) if st.get('higiene') is not None else 100.0)))
         st['xp_boost_fin'] = max(0.0, float(st.get('xp_boost_fin', 0.0) or 0.0))
         st['update_repo'] = str(st.get('update_repo', '') or '').strip()
-        if 'mrnat87/mordisquitos' in st['update_repo'].lower():
-            st['update_repo'] = ''
+        if not st['update_repo'] or 'mrnat87/mordisquitos' in st['update_repo'].lower():
+            st['update_repo'] = 'laretrocueva/TamaGT-Rex'
         g['UPDATE_REPO'] = st['update_repo']
         attrs = st.get('atributos')
         if not isinstance(attrs, dict):
@@ -2107,7 +2662,7 @@ def install(g):
     def set_update_repo(self, repo_str):
         cleaned = str(repo_str or '').strip()
         if 'mrnat87/mordisquitos' in cleaned.lower():
-            cleaned = ''
+            cleaned = 'laretrocueva/TamaGT-Rex'
         self.state['update_repo'] = cleaned
         g['UPDATE_REPO'] = cleaned
         if cleaned:
@@ -2135,7 +2690,7 @@ def install(g):
             sha = h.hexdigest()
         manifest = {
             'version': g.get('VERSION', 'V1.0.0').lstrip('vV'),
-            'url': 'https://github.com/TU_USUARIO/TU_REPO/releases/latest/download/Tamagtrex.exe',
+            'url': 'https://github.com/laretrocueva/TamaGT-Rex/releases/latest/download/Tamagtrex.exe',
             'sha256': sha,
             'notes': 'Nueva versión de TamaGT-rex by Plodi.',
         }
@@ -2643,9 +3198,9 @@ def install(g):
 
         brow = tk_mod.Frame(box, bg=BG2)
         brow.pack(fill='x', pady=(2, 0))
-        self._btn(brow, '📥 Pegar código', _paste_duel, '#c9d1e0', BG)
-        self._btn(brow, '⚔ Duelo 1 vs 1', lambda: _fight_code('1v1'), THEME_ACCENT, '#041208')
-        self._btn(brow, '⚔⚔ Duelo 2 vs 2 (+Bots)', lambda: _fight_code('2v2'), THEME_ACCENT2, '#041208')
+        self._btn(brow, '📥 Pegar código', _paste_duel, '#c9d1e0')
+        self._btn(brow, '⚔ Duelo 1 vs 1', lambda: _fight_code('1v1'), THEME_ACCENT)
+        self._btn(brow, '⚔⚔ Duelo 2 vs 2 (+Bots)', lambda: _fight_code('2v2'), THEME_ACCENT2)
 
         # Quick duel against random Bot T-Rex
         self._card(
@@ -2709,37 +3264,27 @@ def install(g):
     def patched_panel_ajustes(self):
         if orig_panel_ajustes:
             orig_panel_ajustes(self)
+        # Remove the redundant default italic version line so only the final footer shows below
+        try:
+            for ch in list(self.inner.winfo_children()):
+                if isinstance(ch, tk_mod.Label) and str(ch.cget('text') or '').startswith('TamaGT-rex versión'):
+                    ch.destroy()
+        except Exception:
+            pass
         a = self.app
-        cur_repo = str(a.state.get('update_repo', '') or '')
         ubox = tk_mod.Frame(self.inner, bg=BG2, padx=10, pady=8)
-        ubox.pack(fill='x', padx=8, pady=(8, 4))
-        tk_mod.Label(
-            ubox,
-            text=f"🔄 Actualizaciones propias (TamaGT-rex {g.get('VERSION', 'V1.0.0')} by Plodi)",
-            bg=BG2, fg=THEME_ACCENT, font=(FONT, 9, 'bold'),
-        ).pack(anchor='w')
-        tk_mod.Label(
-            ubox,
-            text='Ya no está vinculado a Mordisquitos. Pon tu GitHub (usuario/repo) o URL https:// a tu JSON para que quien tenga el juego descargue tus mejoras:',
-            bg=BG2, fg=DIM, font=(FONT, 8, 'italic'), wraplength=self.wrap - 24, justify='left',
-        ).pack(anchor='w', pady=(2, 4))
-        self.upd_var = tk_mod.StringVar(value=cur_repo)
-        ent = tk_mod.Entry(ubox, textvariable=self.upd_var, bg=BG, fg=FG, insertbackground=FG, relief='flat', font=(FONT, 9))
-        ent.pack(fill='x', ipady=4, pady=(0, 6))
-        urow = tk_mod.Frame(ubox, bg=BG2)
-        urow.pack(fill='x')
-        self._btn(urow, '💾 Guardar origen', lambda: a.set_update_repo(self.upd_var.get()), THEME_ACCENT, '#041208')
-        self._btn(urow, '🔄 Buscar actualización', lambda: a.check_updates(manual=True), THEME_ACCENT2, '#041208')
-        self._btn(urow, '📦 Generar JSON + SHA-256', a.export_update_manifest, '#d4a359', '#041208')
+        ubox.pack(fill='x', padx=8, pady=(8, 6))
+        self._btn(ubox, '🔄 Buscar actualización', lambda: a.check_updates(manual=True), THEME_ACCENT)
 
         tk_mod.Label(
             self.inner,
-            text='✨ Agradecimientos a la inspiración de @Nat',
+            text='✨ Agradecimientos a @Nat y su inspiración de "Mordisquitos", porque sin él, no hubiese sido posible mi alocada idea de crear TamaGT-Rex.',
             bg=BG, fg=THEME_ACCENT, font=(FONT, 9, 'italic'),
-        ).pack(anchor='w', padx=10, pady=(10, 2))
+            wraplength=max(260, int(getattr(self, 'wrap', 580)) - 24), justify='left',
+        ).pack(anchor='w', padx=10, pady=(8, 4))
         tk_mod.Label(
             self.inner,
-            text='🦖 TamaGT-rex by Plodi · V1.0.0',
+            text=f"🦖 TamaGT-rex by Plodi · {g.get('VERSION', 'V1.0.0')}",
             bg=BG, fg=THEME_ACCENT, font=(FONT, 10, 'bold'),
         ).pack(anchor='w', padx=10, pady=(0, 12))
 
