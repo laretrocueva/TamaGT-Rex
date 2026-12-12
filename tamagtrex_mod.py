@@ -11,6 +11,7 @@ import time
 import tkinter as tk
 import traceback
 
+import tamagtrex_fx
 import tamagtrex_games
 import tamagtrex_story
 
@@ -758,6 +759,10 @@ def _configure_modules(g):
     mejoras.INTERES = 0.06
     mejoras.TOPE_INTERES = 500_000
 
+    for wname, wdata in tamagtrex_fx.TREX_WEARABLES.items():
+        if hasattr(sprites, 'WEARABLES'):
+            sprites.WEARABLES[wname] = wdata
+
     scaled_items = [
         ('galleta', 'Galleta Jurásica', 30, 'comida', 20, 'Cruje como ámbar dulce. +20 de comida.'),
         ('bocadillo', 'Bocadillo de Carne Pixel', 75, 'comida', 45, 'Favorito de los jóvenes dinosaurios. +45 de comida.'),
@@ -773,7 +778,7 @@ def _configure_modules(g):
         ('gato', 'Orejas de gato', 600, 'ropa', 0, 'Neko-Rex. Sigue rugiendo.'),
         ('cuernos', 'Cuernos de demonio', 850, 'ropa', 0, 'Para cuando se levanta con hambre.'),
         ('monoculo', 'Monóculo de magnate', 1200, 'ropa', 0, 'Un T-Rex distinguido.'),
-    ]
+    ] + list(tamagtrex_fx.TREX_COSMETIC_ITEMS)
     tienda.ITEMS[:] = scaled_items
     tienda.BY_ID.clear()
     tienda.BY_ID.update({item[0]: item for item in scaled_items})
@@ -781,6 +786,8 @@ def _configure_modules(g):
     for k, val in list(taller.VENTA_BOTIN.items()):
         taller.VENTA_BOTIN[k] = int(val * 1.8)
     taller.VENTA_EQUIPO = 0.55
+    if hasattr(taller, 'MATERIALES') and 'abono' in taller.MATERIALES:
+        taller.MATERIALES['abono'] = ('Abono de T-Rex', '💩', '#a0703c', 'Limpiando caquitas jurásicas, a veces. No preguntes.')
 
     mazmorra.DURACIONES['rapida_30m'] = (30, '⚡ Caza Relámpago (30 min · Difícil)', 1, (90, 175), 35)
     mazmorra.SALAS['rapida_30m'] = 3
@@ -1407,7 +1414,7 @@ def install(g):
     data_dir = os.path.join(os.environ.get('APPDATA') or os.path.expanduser('~'), 'Tamagtrex')
     os.makedirs(data_dir, exist_ok=True)
     g['APP'] = 'Tamagtrex'
-    g['VERSION'] = 'V1.1.0'
+    g['VERSION'] = 'V1.2.0'
     g['UPDATE_REPO'] = 'laretrocueva/TamaGT-Rex'
     g['DATA_DIR'] = data_dir
     g['SAVE_FILE'] = os.path.join(data_dir, 'partida.json')
@@ -1431,6 +1438,20 @@ def install(g):
     level_from_xp = g['level_from_xp']
     stage_for_level = g['stage_for_level']
     tk_mod = g['tk']
+    cur_theme = dict(tamagtrex_fx.get_theme(tamagtrex_fx.DEFAULT_THEME))
+
+    def _apply_theme(theme_id):
+        t = tamagtrex_fx.get_theme(theme_id)
+        cur_theme.clear()
+        cur_theme.update(t)
+        g['BG'] = t['bg']
+        g['BG2'] = t['bg2']
+        g['FG'] = t['fg']
+        g['DIM'] = t['dim']
+        g['GOLD'] = t['gold']
+        g['RED'] = t['red']
+        return t
+
     BG, BG2, FG, DIM, GOLD, RED, FONT, fmt = (
         g['BG'], g['BG2'], g['FG'], g['DIM'], g['GOLD'], g['RED'], g['FONT'], g['fmt']
     )
@@ -1444,6 +1465,7 @@ def install(g):
         st['monedas'] = 500
         st['higiene'] = 100.0
         st['xp_boost_fin'] = 0.0
+        st['tema'] = tamagtrex_fx.DEFAULT_THEME
         st['atributos'] = {k: 0 for k in ATRIBUTOS_DEF}
         st['raids_ganadas'] = 0
         st['raid_activa'] = None
@@ -1462,6 +1484,10 @@ def install(g):
         st = orig_load_state()
         st['higiene'] = max(0.0, min(100.0, float(st.get('higiene', 100.0) if st.get('higiene') is not None else 100.0)))
         st['xp_boost_fin'] = max(0.0, float(st.get('xp_boost_fin', 0.0) or 0.0))
+        st['tema'] = str(st.get('tema', tamagtrex_fx.DEFAULT_THEME) or tamagtrex_fx.DEFAULT_THEME)
+        if st['tema'] not in tamagtrex_fx.THEMES:
+            st['tema'] = tamagtrex_fx.DEFAULT_THEME
+        _apply_theme(st['tema'])
         st['update_repo'] = str(st.get('update_repo', '') or '').strip()
         if not st['update_repo'] or 'mrnat87/mordisquitos' in st['update_repo'].lower():
             st['update_repo'] = 'laretrocueva/TamaGT-Rex'
@@ -1610,12 +1636,37 @@ def install(g):
             menu = getattr(self, 'menu', None)
             if menu is not None:
                 menu.insert_command(2, label='🛁  Bañar a Tamagtrex', command=self.wash_dino)
-                menu.insert_command(3, label='🪥  Cepillar escamas', command=self.brush_dino)
-                menu.insert_command(4, label='🌋  Baño de barro jurásico', command=self.mud_bath)
-                menu.insert_command(5, label='📖  Modo Historia', command=lambda: self.open_panel('historia'))
-                menu.insert_command(6, label='⚔  Modo Duelo (1v1 / 2v2)', command=self.open_duelo)
+                menu.insert_command(3, label='🧼  Ducha interactiva (frotar)', command=self.start_interactive_shower)
+                menu.insert_command(4, label='🪥  Cepillar escamas', command=self.brush_dino)
+                menu.insert_command(5, label='🌋  Baño de barro jurásico', command=self.mud_bath)
+                menu.insert_command(6, label='🦴  Lanzar hueso', command=lambda: self.throw_toy('hueso'))
+                menu.insert_command(7, label='⚽  Lanzar pelota', command=lambda: self.throw_toy('pelota'))
+                menu.insert_command(8, label='☄  Evento sorpresa ahora', command=self.trigger_surprise_event)
+                menu.insert_command(9, label='📖  Modo Historia', command=lambda: self.open_panel('historia'))
+                menu.insert_command(10, label='⚔  Modo Duelo (1v1 / 2v2)', command=self.open_duelo)
         except Exception:
             pass
+
+    def start_interactive_shower(self):
+        return tamagtrex_fx.start_shower_mode(tk_mod, self)
+
+    def throw_toy(self, kind='hueso'):
+        return tamagtrex_fx.launch_desktop_toy(tk_mod, self, kind=kind)
+
+    def trigger_surprise_event(self):
+        return tamagtrex_fx.spawn_surprise_event(tk_mod, self, g.get('taller'), cur_theme)
+
+    def set_theme(self, theme_id):
+        t = _apply_theme(theme_id)
+        if isinstance(self.state, dict):
+            self.state['tema'] = theme_id if theme_id in tamagtrex_fx.THEMES else tamagtrex_fx.DEFAULT_THEME
+        self.snd.play('pop')
+        self.say(f"🎨 Tema aplicado: {t['label']}", 4)
+        p = getattr(self, 'panel', None)
+        if p is not None and hasattr(p, 'refresh'):
+            p.refresh(now=True)
+        else:
+            self._refresh_panel()
 
     def _decay_hygiene(self, amount):
         vit = int(self.state.get('atributos', {}).get('vitalidad', 0) or 0)
@@ -1699,11 +1750,13 @@ def install(g):
         act = st.get('historia_activa') or st.get('raid_activa') or st.get('expedicion')
         if not isinstance(act, dict):
             return
+        now = time.time()
         fin = float(act.get('fin', 0) or 0)
         hora = datetime.datetime.fromtimestamp(fin).strftime('%H:%M') if fin > 0 else '--:--'
         tag = 'HIST' if st.get('historia_activa') else ('RAID' if st.get('raid_activa') else 'EXP')
         s_px = max(2, int(g.get('S', 3) or 3))
-        key = ('fuji', tag, hora, s_px)
+        w_tick = int(now * 2) % 8
+        key = ('fuji', tag, hora, s_px, w_tick)
         if getattr(self, 'last_frame_key', None) == key:
             return
         self.last_frame_key = key
@@ -1713,6 +1766,7 @@ def install(g):
         cw = int(g.get('CW', 160) or 160)
         ch = int(g.get('CH', 160) or 160)
         cv.delete('all')
+        tamagtrex_fx.draw_fuji_weather(cv, s_px, cw, ch, now)
         w_art = len(_FUJI_ART[0]) * s_px
         h_art = len(_FUJI_ART) * s_px
         x0 = (cw - w_art) // 2
@@ -1727,12 +1781,36 @@ def install(g):
                         py = y0 + r_i * s_px
                         cv.create_rectangle(px, py, px + s_px, py + s_px, fill=_FUJI_PAL[ch_p], width=0)
         font_sz = max(7, min(11, int(s_px * 2.1)))
-        cv.create_text(cw // 2, y0 + h_art + max(6, s_px * 2), text=f'🗻 {tag} {hora}', fill='#4cff7a', font=(FONT, font_sz, 'bold'))
+        cv.create_text(cw // 2, y0 + h_art + max(6, s_px * 2), text=f'🗻 {tag} {hora}', fill=cur_theme['accent'], font=(FONT, font_sz, 'bold'))
+
+    orig_draw_pet = getattr(Pet, '_draw', None)
+
+    def patched_draw_pet(self, *a, **kw):
+        res = orig_draw_pet(self, *a, **kw) if orig_draw_pet else None
+        try:
+            cv = getattr(self, 'cv', None)
+            if cv is not None and not self.away():
+                hop = kw.get('hop', a[1] if len(a) > 1 else 0)
+                tamagtrex_fx.draw_dino_overlays(cv, self, g.get('S', 3), g.get('CW', 160), g.get('CH', 160), hop, time.time())
+        except Exception:
+            pass
+        return res
 
     def patched_animate_frame(self, t):
         if self.away():
             self._draw_fuji()
             return
+        now = time.time()
+        st = self.state if isinstance(self.state, dict) else {}
+        fx_active = (
+            now < float(getattr(self, '_shower_until', 0.0) or 0.0)
+            or now < float(st.get('xp_boost_fin', 0.0) or 0.0)
+            or tamagtrex_fx.is_music_window(getattr(self, 'focus_exe', ''), getattr(self, '_last_fg_title', ''))
+            or (int(now // 900) % 4) == 2
+        )
+        if fx_active and int(now * 4) != getattr(self, '_last_fx_tick', -1):
+            self._last_fx_tick = int(now * 4)
+            self.last_frame_key = None
         return orig_animate_frame(self, t)
 
     def patched_away(self):
@@ -1843,6 +1921,7 @@ def install(g):
                 self.unlock('exp_pc_finde')
 
     def patched_foreground(self, hwnd, exe, title, now, idle):
+        self._last_fg_title = str(title or '')
         orig_foreground(self, hwnd, exe, title, now, idle)
         self._check_pc_app_achievements(exe, title, hwnd)
 
@@ -1857,6 +1936,15 @@ def install(g):
         if getattr(self, 'focus_exe', ''):
             hwnd = getattr(self, 'last_fg_hwnd', None)
             self._check_pc_app_achievements(self.focus_exe, '', hwnd)
+        if not hasattr(self, '_next_surprise_t'):
+            self._next_surprise_t = now + random.randint(840, 1440)
+        elif now >= self._next_surprise_t:
+            self._next_surprise_t = now + random.randint(900, 1500)
+            if not self.away() and not getattr(self, 'mini', None) and not getattr(self, 'game', None) and not getattr(self, 'closing', False):
+                try:
+                    self.trigger_surprise_event()
+                except Exception:
+                    pass
         if now - getattr(self, '_ach_tick_t', 0) >= 4.0:
             self._ach_tick_t = now
             self._check_new_achievements()
@@ -2608,6 +2696,8 @@ def install(g):
     if orig_add_note:
         Pet.add_note = lambda self, *a, **kw: (orig_add_note(self, *a, **kw), self._check_new_achievements())[0]
 
+    if orig_draw_pet:
+        Pet._draw = patched_draw_pet
     Pet._build_pet = patched_build_pet
     Pet._draw_fuji = _draw_fuji
     Pet._draw_sign = _draw_fuji
@@ -2640,6 +2730,18 @@ def install(g):
     Pet.wash_dino = wash_dino
     Pet.brush_dino = brush_dino
     Pet.mud_bath = mud_bath
+    Pet.start_interactive_shower = start_interactive_shower
+    Pet.throw_toy = throw_toy
+    Pet.trigger_surprise_event = trigger_surprise_event
+    Pet.set_theme = set_theme
+    orig_claim_page = getattr(Pet, 'claim_page', None)
+    if orig_claim_page:
+        def patched_claim_page(self, pid):
+            r = orig_claim_page(self, pid)
+            if r is not False:
+                self._album_confetti_pending = True
+            return r
+        Pet.claim_page = patched_claim_page
     if orig_update_tip:
         Pet._update_tip = patched_update_tip
     if orig_feed:
@@ -2882,10 +2984,66 @@ def install(g):
     orig_panel_botin = getattr(Panel, '_botin', None)
     orig_panel_expedicion = Panel._expedicion
     orig_panel_juegos = Panel._juegos
+    orig_panel_stats = getattr(Panel, '_stats', None)
+    orig_panel_card = getattr(Panel, '_card', None)
+
+    _TITLE_TO_ICON = {}
+    for _eid, _ed in mazmorra.EQUIPO.items():
+        _TITLE_TO_ICON[str(_ed[0]).strip().lower()] = (_eid, _ed[1], None)
+    for _item in g['tienda'].ITEMS:
+        _TITLE_TO_ICON[str(_item[1]).strip().lower()] = (_item[0], None, _item[3])
+    for _mk, _mv in taller.MATERIALES.items():
+        _TITLE_TO_ICON[str(_mv[0]).strip().lower()] = (_mk, None, 'material')
+    for _rid, _rv in taller.RECETAS.items():
+        try:
+            _rname = str(taller.nombre(_rv[1]) if hasattr(taller, 'nombre') and len(_rv) > 1 else _rid).strip().lower()
+        except Exception:
+            _rname = str(_rid).lower()
+        _rcat = str(_rv[0]) if isinstance(_rv, (tuple, list)) and _rv else 'material'
+        _TITLE_TO_ICON[_rname] = (_rid, None, _rcat)
+
+    def patched_card(self, color, title, lines, title_fg=None, buttons=()):
+        spec = getattr(self, '_next_card_icon', None)
+        self._next_card_icon = None
+        if orig_panel_card:
+            res = orig_panel_card(self, color, title, lines, title_fg=title_fg, buttons=buttons)
+        else:
+            res = None
+        try:
+            if spec is None and getattr(self, 'tab', '') in ('tienda', 'armeria', 'taller', 'mazmorra'):
+                clean_t = str(title or '').lstrip('•⚔🛡📿💍🍖📦🧪📜🃏💊🎩🔩✨ ').split('·', 1)[0].strip().lower()
+                spec = _TITLE_TO_ICON.get(clean_t)
+            if spec is not None and hasattr(self, 'inner'):
+                children = self.inner.winfo_children()
+                if children:
+                    card = children[-1]
+                    c_kids = card.winfo_children()
+                    if len(c_kids) >= 2:
+                        iid, slot, cat = spec
+                        photo = tamagtrex_fx.get_icon_photo(tk_mod, iid, slot=slot, category=cat, scale=3, bg=cur_theme['bg2'])
+                        if not hasattr(self, '_card_imgs'):
+                            self._card_imgs = []
+                        self._card_imgs.append(photo)
+                        ilbl = tk_mod.Label(card, image=photo, bg=cur_theme['bg2'], bd=1, relief='flat')
+                        ilbl.pack(side='left', padx=(6, 4), pady=5, before=c_kids[1])
+        except Exception:
+            pass
+        return res
 
     def patched_panel_init(self, app):
+        self._card_imgs = []
+        self._portrait_holder = None
+        if isinstance(app.state, dict) and app.state.get('tema'):
+            _apply_theme(app.state.get('tema'))
         orig_panel_init(self, app)
         self.win.title('Tamagtrex · Panel del Dino')
+        try:
+            self.win.configure(bg=cur_theme['bg'])
+            self.inner.configure(bg=cur_theme['bg'])
+            if hasattr(self, 'cv'):
+                self.cv.configure(bg=cur_theme['bg'])
+        except Exception:
+            pass
         try:
             for w in self.win.winfo_children():
                 for child in w.winfo_children():
@@ -2898,17 +3056,30 @@ def install(g):
         if orig_panel_header:
             orig_panel_header(self)
         try:
-            hig = int(round(self.app.state.get('higiene', 100.0)))
+            st = self.app.state
+            hig = int(round(st.get('higiene', 100.0)))
+            _, frame_col, n_pages = tamagtrex_fx.get_album_frame(st, album)
             lbl = getattr(self, 'sub', None)
             if lbl is not None:
                 cur = str(lbl.cget('text') or '')
                 if 'Higiene' not in cur:
                     cur = f'{cur}  ·  🛁 Higiene: {hig} %'
-                rem = max(0, int(float(self.app.state.get('xp_boost_fin', 0.0) or 0.0) - time.time()))
+                rem = max(0, int(float(st.get('xp_boost_fin', 0.0) or 0.0) - time.time()))
                 if rem > 0 and 'Boost XP' not in cur:
                     bh, bm = divmod(rem // 60, 60)
                     cur = f'{cur}  ·  🧪 Boost XP +60% ({bh}h {bm:02d}m)'
-                lbl.config(text=cur)
+                lbl.config(text=cur, bg=cur_theme['bg'], fg=cur_theme['dim'])
+                parent_hdr = getattr(lbl, 'master', None)
+                if parent_hdr is not None and hasattr(parent_hdr, 'winfo_children'):
+                    if self._portrait_holder is None or not self._portrait_holder.winfo_exists():
+                        self._portrait_holder = tk_mod.Frame(parent_hdr, bg=cur_theme['bg'])
+                        self._portrait_holder.pack(side='right', padx=(6, 8), pady=2)
+                    for ch in list(self._portrait_holder.winfo_children()):
+                        ch.destroy()
+                    portrait = tamagtrex_fx.draw_portrait_canvas(
+                        tk_mod, self._portrait_holder, self.app, g.get('sprites'), st, cur_theme, frame_col,
+                    )
+                    portrait.pack()
         except Exception:
             pass
 
@@ -2955,26 +3126,38 @@ def install(g):
                 else:
                     lines.append(('✨ Exclusivo de botín (Mazmorra / Raid / Historia).', '#d4a359', 'italic'))
                     btns = []
-                self._card(THEME_ACCENT if owned else '#1d3322', f'• {nombre}', lines, title_fg=FG, buttons=btns)
+                self._next_card_icon = (eid, slot_key, None)
+                self._card(cur_theme['accent'] if owned else cur_theme['border'], f'• {nombre}', lines, title_fg=cur_theme['fg'], buttons=btns)
 
     def patched_panel_botin(self):
         a = self.app
         hig = int(round(a.state.get('higiene', 100.0)))
         estado_h = '✨ Impecable' if hig >= 80 else ('🛁 Aceptable' if hig >= 45 else '💩 Necesita baño urgente')
         self._card(
-            THEME_ACCENT if hig >= 45 else THEME_RED,
-            f'🛁 Higiene de Tamagtrex: {hig} % ({estado_h})',
-            [('Mantén al T-Rex limpio tras comer, volver de mazmorras o jugar. Cada acción de cuidado suma XP y logros.', FG, 'normal')],
+            cur_theme['accent'] if hig >= 45 else cur_theme['red'],
+            f'🛁 Higiene y Juegos de Escritorio: {hig} % ({estado_h})',
+            [('Mantén al T-Rex limpio con la ducha interactiva o lánzale un juguete por la barra de tareas.', cur_theme['fg'], 'normal')],
             buttons=[
-                ('🛁 Bañar (+45%)', a.wash_dino, THEME_ACCENT),
-                ('🪥 Cepillar (+28%)', a.brush_dino, THEME_ACCENT2),
-                ('🌋 Baño barro (+15 XP)', a.mud_bath, '#d4a359'),
+                ('🧼 Ducha interactiva', a.start_interactive_shower, cur_theme['accent']),
+                ('🛁 Bañar (+45%)', a.wash_dino, cur_theme['accent2']),
+                ('🪥 Cepillar (+28%)', a.brush_dino, cur_theme['accent2']),
+                ('🌋 Barro (+15 XP)', a.mud_bath, '#d4a359'),
+                ('🦴 Hueso', lambda: a.throw_toy('hueso'), cur_theme['gold']),
+                ('⚽ Pelota', lambda: a.throw_toy('pelota'), cur_theme['gold']),
             ],
         )
         if orig_panel_botin:
             orig_panel_botin(self)
 
     def patched_do_refresh(self, full=False):
+        self._card_imgs = []
+        try:
+            self.win.configure(bg=cur_theme['bg'])
+            self.inner.configure(bg=cur_theme['bg'])
+            if hasattr(self, 'cv'):
+                self.cv.configure(bg=cur_theme['bg'])
+        except Exception:
+            pass
         if self.tab == 'historia':
             self._pending = None
             if not self.win.winfo_exists():
@@ -2988,6 +3171,22 @@ def install(g):
             self.last_render = time.perf_counter() - t0
             return
         return orig_panel_do_refresh(self, full)
+
+    def patched_panel_stats(self):
+        if orig_panel_stats:
+            orig_panel_stats(self)
+        st = self.app.state
+        frame_lbl, frame_col, done_p = tamagtrex_fx.get_album_frame(st, album)
+        hig = int(round(st.get('higiene', 100.0)))
+        ham = int(round(st.get('hambre', 100.0)))
+        car = int(round(st.get('carino', 100.0)))
+        self._card(
+            frame_col,
+            f'📊 Perfil Visual · {frame_lbl} ({done_p}/5 pág. álbum)',
+            [(f'🍖 Hambre: {ham} %  ·  🛁 Higiene: {hig} %  ·  💚 Cariño: {car} %  ·  🎨 Tema: {cur_theme["label"]}', cur_theme['fg'], 'bold')],
+            title_fg=frame_col,
+        )
+        tamagtrex_fx.draw_attr_bars_canvas(tk_mod, self.inner, st.get('atributos', {}), ATRIBUTOS_DEF, cur_theme, FONT)
 
     def patched_panel_mazmorra(self):
         sub = self._subtabs(
@@ -3103,6 +3302,8 @@ def install(g):
         else:
             self._card(THEME_BORDER, '🔒 Expansión: Crónicas del Mundo Perdido (30 Capítulos)', [('Completa los primeros 20 capítulos y derrota al Jefe Final de la Historia para desbloquear su narración y 30 nuevos capítulos de 4 horas.', DIM, 'italic')], title_fg=DIM)
 
+        tamagtrex_fx.draw_story_map_canvas(tk_mod, self.inner, done_cap, hist, total_caps, main_total, cur_theme, FONT)
+
         if isinstance(hist, dict):
             now = time.time()
             frac = max(0.0, min(1.0, (now - hist['inicio']) / max(1, hist['fin'] - hist['inicio'])))
@@ -3143,7 +3344,7 @@ def install(g):
         fer = int(card.get('fer', 0) or 0)
         agi = int(card.get('agi', 0) or 0)
         return {
-            'name': name, 'lv': lv, 'stage': STAGES[st_idx][1],
+            'name': name, 'lv': lv, 'stage_idx': st_idx, 'stage': STAGES[st_idx][1],
             'atk': max(6, atk), 'df': max(2, df), 'hp': max(60, hp), 'max_hp': max(60, hp),
             'crit': min(0.45, 0.08 + fer * 0.015),
             'dodge': min(0.30, 0.04 + agi * 0.012),
@@ -3162,7 +3363,7 @@ def install(g):
         hp = 75 + st_idx * 14 + salud * 18 + fuerza * 5
         bname = f"🤖 Bot {random.choice(HELPER_NAMES)}"
         return {
-            'name': f'{bname} ({tag})', 'lv': lv, 'stage': STAGES[st_idx][1],
+            'name': f'{bname} ({tag})', 'lv': lv, 'stage_idx': st_idx, 'stage': STAGES[st_idx][1],
             'atk': atk, 'df': df, 'hp': hp, 'max_hp': hp,
             'crit': min(0.42, 0.08 + fer * 0.015),
             'dodge': min(0.28, 0.05 + agi * 0.012),
@@ -3170,7 +3371,12 @@ def install(g):
         }
 
     def _simulate_duel(team_a, team_b):
+        for idx_a, f in enumerate(team_a):
+            f['idx'] = idx_a
+        for idx_b, f in enumerate(team_b):
+            f['idx'] = idx_b
         log = []
+        frames = []
         rnd_num = 1
         while rnd_num <= 20 and any(f['hp'] > 0 for f in team_a) and any(f['hp'] > 0 for f in team_b):
             order = [('A', f) for f in team_a if f['hp'] > 0] + [('B', f) for f in team_b if f['hp'] > 0]
@@ -3178,21 +3384,38 @@ def install(g):
             for side, f in order:
                 if f['hp'] <= 0:
                     continue
+                t_side = 'B' if side == 'A' else 'A'
                 foes = [e for e in (team_b if side == 'A' else team_a) if e['hp'] > 0]
                 if not foes:
                     break
                 target = random.choice(foes)
                 if random.random() < target['dodge']:
+                    txt = f"R{rnd_num}: {target['name']} esquiva el ataque de {f['name']}."
                     if len(log) < 12:
-                        log.append(f"R{rnd_num}: {target['name']} esquiva el ataque de {f['name']}.")
+                        log.append(txt)
+                    if len(frames) < 18:
+                        frames.append({
+                            'atk_side': side, 'atk_idx': f['idx'],
+                            'target_side': t_side, 'target_idx': target['idx'],
+                            'dmg': 0, 'crit': False, 'dodged': True,
+                            'target_hp': target['hp'], 'txt': txt,
+                        })
                     continue
                 is_crit = random.random() < f['crit']
                 mult = 1.6 if is_crit else 1.0
                 dmg = max(5, int(f['atk'] * mult - target['df'] * 0.42 + random.randint(0, 6)))
                 target['hp'] = max(0, target['hp'] - dmg)
+                crit_s = ' 💥¡CRÍTICO!' if is_crit else ''
+                txt = f"R{rnd_num}: {f['name']} muerde a {target['name']} (−{dmg} HP){crit_s}."
                 if len(log) < 12:
-                    crit_s = ' 💥¡CRÍTICO!' if is_crit else ''
-                    log.append(f"R{rnd_num}: {f['name']} muerde a {target['name']} (−{dmg} HP){crit_s}.")
+                    log.append(txt)
+                if len(frames) < 18:
+                    frames.append({
+                        'atk_side': side, 'atk_idx': f['idx'],
+                        'target_side': t_side, 'target_idx': target['idx'],
+                        'dmg': dmg, 'crit': is_crit, 'dodged': False,
+                        'target_hp': target['hp'], 'txt': txt,
+                    })
                 if target['hp'] == 0 and len(log) < 14:
                     log.append(f"🦴 ¡{target['name']} cae derrotado!")
             rnd_num += 1
@@ -3206,7 +3429,7 @@ def install(g):
             pa = sum(f['hp'] for f in team_a) / max(1, sum(f['max_hp'] for f in team_a))
             pb = sum(f['hp'] for f in team_b) / max(1, sum(f['max_hp'] for f in team_b))
             winner = 'yo' if pa > pb else ('rival' if pb > pa else 'empate')
-        return winner, log
+        return winner, log, frames
 
     def patched_hunter_card(self):
         card = orig_hunter_card(self) if orig_hunter_card else {
@@ -3269,12 +3492,13 @@ def install(g):
             team_a.append(_generate_duel_bot(me_f['lv'], 'Bot Aliado'))
             team_b.append(_generate_duel_bot(rival_f['lv'], 'Bot Rival'))
 
-        winner, log = _simulate_duel(team_a, team_b)
+        winner, log, frames = _simulate_duel(team_a, team_b)
         self.stats['duelos_jugados'] += 1
         reward_txt = ''
         if winner == 'yo':
             self.stats['duelos_ganados'] += 1
             self.state['monedas'] = int(self.state.get('monedas', 0) or 0) + 10
+            self.stats['monedas_ganadas'] = int(self.stats.get('monedas_ganadas', 0) or 0) + 10
             self._skip_xp_boost = True
             try:
                 self.add_xp(10)
@@ -3293,15 +3517,17 @@ def install(g):
             reward_txt = f'💀 Derrota frente a {rival_label} — ¡a entrenar más!'
             self.say(f'¡{rival_label} pegó duro en el duelo!', 4)
 
+        self._duel_just_ran = True
         self.state['ultimo_duelo'] = {
             'fecha': datetime.datetime.now().strftime('%H:%M:%S'),
             'mode': mode,
             'rival': rival_label,
             'winner': winner,
             'reward': reward_txt,
-            'team_a': [{'name': f['name'], 'lv': f['lv'], 'stage': f['stage'], 'atk': f['atk'], 'df': f['df'], 'hp': f['hp'], 'max_hp': f['max_hp'], 'attrs': f.get('attrs', '')} for f in team_a],
-            'team_b': [{'name': f['name'], 'lv': f['lv'], 'stage': f['stage'], 'atk': f['atk'], 'df': f['df'], 'hp': f['hp'], 'max_hp': f['max_hp'], 'attrs': f.get('attrs', '')} for f in team_b],
+            'team_a': [{'name': f['name'], 'lv': f['lv'], 'stage_idx': f.get('stage_idx', 0), 'stage': f['stage'], 'atk': f['atk'], 'df': f['df'], 'hp': f['hp'], 'max_hp': f['max_hp'], 'attrs': f.get('attrs', '')} for f in team_a],
+            'team_b': [{'name': f['name'], 'lv': f['lv'], 'stage_idx': f.get('stage_idx', 0), 'stage': f['stage'], 'atk': f['atk'], 'df': f['df'], 'hp': f['hp'], 'max_hp': f['max_hp'], 'attrs': f.get('attrs', '')} for f in team_b],
             'log': log,
+            'frames': frames,
         }
         self._check_new_achievements()
         self._refresh_panel()
@@ -3403,23 +3629,31 @@ def install(g):
                     title_fg=FG,
                 )
 
-        # Latest Duel Result
+        # Latest Duel Result + Live Animated Arena
         last = st.get('ultimo_duelo')
         if isinstance(last, dict):
-            w_col = THEME_ACCENT if last.get('winner') == 'yo' else (THEME_RED if last.get('winner') == 'rival' else '#d4a359')
+            just_ran = bool(getattr(a, '_duel_just_ran', False))
+            a._duel_just_ran = False
+            arena_data = last if just_ran else {**last, 'frames': []}
+            tamagtrex_fx.render_duel_arena(tk_mod, self.inner, arena_data, g.get('sprites'), cur_theme, FONT, self)
+            def _replay_duel():
+                a._duel_just_ran = True
+                self.refresh(now=True)
+            w_col = cur_theme['accent'] if last.get('winner') == 'yo' else (cur_theme['red'] if last.get('winner') == 'rival' else '#d4a359')
             lines = [(f"{last.get('reward', '')} ({last.get('fecha', '')})", w_col, 'bold')]
-            lines.append(('— Tu Bando —', THEME_ACCENT, 'bold'))
+            lines.append(('— Tu Bando —', cur_theme['accent'], 'bold'))
             for f in last.get('team_a', []):
                 attr_s = f" [{f['attrs']}]" if f.get('attrs') else ''
-                lines.append((f"{f['name']} · HP {f['hp']}/{f['max_hp']} · ATQ {f['atk']} · DEF {f['df']}{attr_s}", FG, 'normal'))
-            lines.append(('— Bando Rival —', THEME_RED, 'bold'))
+                lines.append((f"{f['name']} · HP {f['hp']}/{f['max_hp']} · ATQ {f['atk']} · DEF {f['df']}{attr_s}", cur_theme['fg'], 'normal'))
+            lines.append(('— Bando Rival —', cur_theme['red'], 'bold'))
             for f in last.get('team_b', []):
                 attr_s = f" [{f['attrs']}]" if f.get('attrs') else ''
-                lines.append((f"{f['name']} · HP {f['hp']}/{f['max_hp']} · ATQ {f['atk']} · DEF {f['df']}{attr_s}", FG, 'normal'))
-            lines.append(('— Crónica del Combate —', THEME_ACCENT2, 'bold'))
+                lines.append((f"{f['name']} · HP {f['hp']}/{f['max_hp']} · ATQ {f['atk']} · DEF {f['df']}{attr_s}", cur_theme['fg'], 'normal'))
+            lines.append(('— Crónica del Combate —', cur_theme['accent2'], 'bold'))
             for r in last.get('log', []):
-                lines.append((r, DIM, 'normal'))
-            self._card(w_col, f"🏟 Resultado del último Duelo ({last.get('mode', '1v1')})", lines, title_fg=w_col)
+                lines.append((r, cur_theme['dim'], 'normal'))
+            r_btns = [('▶ Repetir combate', _replay_duel, cur_theme['accent2'])] if last.get('frames') else []
+            self._card(w_col, f"🏟 Resultado del último Duelo ({last.get('mode', '1v1')})", lines, title_fg=w_col, buttons=r_btns)
 
     Pet.hunter_card = patched_hunter_card
     Pet.open_duelo = open_duelo
@@ -3442,20 +3676,31 @@ def install(g):
         except Exception:
             pass
         a = self.app
-        ubox = tk_mod.Frame(self.inner, bg=BG2, padx=10, pady=8)
+        theme_btns = [
+            (tdata['label'].split(' (', 1)[0], lambda tid=tkey: a.set_theme(tid), tdata['accent'])
+            for tkey, tdata in tamagtrex_fx.THEMES.items()
+        ]
+        self._card(
+            cur_theme['accent'],
+            f"🎨 Tema visual retro ({cur_theme['label']})",
+            [('Cambia los colores de la interfaz al vuelo sin perder rendimiento.', cur_theme['fg'], 'normal')],
+            buttons=theme_btns + [('☄ Probar evento sorpresa', a.trigger_surprise_event, cur_theme['gold'])],
+            title_fg=cur_theme['accent'],
+        )
+        ubox = tk_mod.Frame(self.inner, bg=cur_theme['bg2'], padx=10, pady=8)
         ubox.pack(fill='x', padx=8, pady=(8, 6))
-        self._btn(ubox, '🔄 Buscar actualización', lambda: a.check_updates(manual=True), THEME_ACCENT)
+        self._btn(ubox, '🔄 Buscar actualización', lambda: a.check_updates(manual=True), cur_theme['accent'])
 
         tk_mod.Label(
             self.inner,
             text='✨ Agradecimientos a @Nat y su inspiración de "Mordisquitos", porque sin él, no hubiese sido posible mi alocada idea de crear TamaGT-Rex.',
-            bg=BG, fg=THEME_ACCENT, font=(FONT, 9, 'italic'),
+            bg=cur_theme['bg'], fg=cur_theme['accent'], font=(FONT, 9, 'italic'),
             wraplength=max(260, int(getattr(self, 'wrap', 580)) - 24), justify='left',
         ).pack(anchor='w', padx=10, pady=(8, 4))
         tk_mod.Label(
             self.inner,
             text=f"🦖 TamaGT-rex by Plodi · {g.get('VERSION', 'V1.0.0')}",
-            bg=BG, fg=THEME_ACCENT, font=(FONT, 10, 'bold'),
+            bg=cur_theme['bg'], fg=cur_theme['accent'], font=(FONT, 10, 'bold'),
         ).pack(anchor='w', padx=10, pady=(0, 12))
 
     # --- Visual Pixel-Art Sticker Album (42 custom 12x12 sprites rendered via tk.PhotoImage) ---
@@ -3696,8 +3941,8 @@ def install(g):
 
         buttons = [(
             f'🃏 Abrir sobre · {price} 🪙',
-            a.open_sobre,
-            THEME_ACCENT if mon >= price else '#2d4734',
+            lambda: a.buy('sobre'),
+            cur_theme['accent'] if mon >= price else '#2d4734',
         )]
         if dup > 0:
             rep_c = sum(
@@ -3707,14 +3952,26 @@ def install(g):
             )
             buttons.append((f'Vender repetidas (+{rep_c} 🪙)', a.sell_duplicates, '#c9d1e0'))
 
+        frame_lbl, frame_col, done_pages = tamagtrex_fx.get_album_frame(st, album_mod)
+        confetti_cv = tk_mod.Canvas(self.inner, width=540, height=28, bg=cur_theme['bg'], highlightthickness=0)
+        confetti_cv.pack(fill='x', padx=6, pady=(0, 2))
+        confetti_cv.create_text(
+            270, 14,
+            text=f'🖼 {frame_lbl} · {done_pages}/5 colecciones completas',
+            fill=frame_col, font=(FONT, 9, 'bold'),
+        )
+        if getattr(a, '_album_confetti_pending', False):
+            a._album_confetti_pending = False
+            tamagtrex_fx.spawn_canvas_confetti(tk_mod, confetti_cv, cur_theme['accent'])
+
         self._card(
-            THEME_ACCENT2,
+            cur_theme['accent2'],
             f'🃏 Álbum de cromos: {got}/{total}',
             [(
-                'Salen al vencer en Mazmorra, en Historia, al pescar y en los sobres. Completa cada página para cobrar su premio.',
-                DIM, 'italic',
+                'Salen al vencer en Mazmorra, en Historia, al pescar y en los sobres. Completa páginas para desbloquear Marcos y lanzar confeti.',
+                cur_theme['dim'], 'italic',
             )],
-            title_fg=THEME_ACCENT,
+            title_fg=cur_theme['accent'],
             buttons=buttons,
         )
 
@@ -3798,9 +4055,13 @@ def install(g):
     Panel.__init__ = patched_panel_init
     if orig_panel_header:
         Panel._header = patched_panel_header
+    if orig_panel_card:
+        Panel._card = patched_card
     Panel._do_refresh = patched_do_refresh
     if orig_panel_botin:
         Panel._botin = patched_panel_botin
+    if orig_panel_stats:
+        Panel._stats = patched_panel_stats
     Panel._armeria = panel_armeria
     Panel._mazmorra = patched_panel_mazmorra
     Panel._expedicion = patched_panel_expedicion
