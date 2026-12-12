@@ -736,6 +736,13 @@ def _configure_modules(g):
         if item[0] not in existing:
             logros.LOGROS.append(item)
 
+    album_mod = g.get('album')
+    if album_mod is not None:
+        if 'esp_holo' in getattr(album_mod, 'CROMOS', {}):
+            album_mod.CROMOS['esp_holo'] = ('TamaGT-Rex holográfico', 'legendaria', 'especiales', 'Brilla si lo mueves. Solo sale en sobres, y casi nunca.')
+        if 'esp_holo' in getattr(album_mod, 'ESPECIALES', {}):
+            album_mod.ESPECIALES['esp_holo'] = ('TamaGT-Rex holográfico', 'legendaria', 'Brilla si lo mueves. Solo sale en sobres, y casi nunca.')
+
     # Economy scaling, T-Rex Arsenal (4 slots), 30m Fast Dungeon & 8h Abyss
     mejoras = g['mejoras']
     mazmorra = g['mazmorra']
@@ -1400,7 +1407,7 @@ def install(g):
     data_dir = os.path.join(os.environ.get('APPDATA') or os.path.expanduser('~'), 'Tamagtrex')
     os.makedirs(data_dir, exist_ok=True)
     g['APP'] = 'Tamagtrex'
-    g['VERSION'] = 'V1.0.0'
+    g['VERSION'] = 'V1.1.0'
     g['UPDATE_REPO'] = 'laretrocueva/TamaGT-Rex'
     g['DATA_DIR'] = data_dir
     g['SAVE_FILE'] = os.path.join(data_dir, 'partida.json')
@@ -1579,6 +1586,27 @@ def install(g):
         self._hig_last_t = time.time()
         self._ach_tick_t = time.time()
         try:
+            wa = getattr(self, 'wa', None)
+            if wa and len(wa) == 4:
+                x0, y0, x1, y1 = wa
+                cx = float(getattr(self, 'x', x0 + 120))
+                cy = float(getattr(self, 'y', y1 - 80))
+                if cx < x0 or cx > x1 - 40 or cy < y0 or cy > y1 - 40:
+                    self.x = max(x0 + 40, min(x1 - 120, cx))
+                    self.y = max(y0 + 40, min(y1 - 80, self._floor_y() if hasattr(self, '_floor_y') else cy))
+                    if isinstance(self.state, dict):
+                        self.state['pos'] = [int(self.x), int(self.y)]
+                        self.state['oculto'] = False
+                    if hasattr(self, '_apply_pos'):
+                        self._apply_pos()
+            if not (isinstance(self.state, dict) and self.state.get('oculto')):
+                self.root.deiconify()
+                self.root.lift()
+            if self.away():
+                self._draw_fuji()
+        except Exception:
+            pass
+        try:
             menu = getattr(self, 'menu', None)
             if menu is not None:
                 menu.insert_command(2, label='🛁  Bañar a Tamagtrex', command=self.wash_dino)
@@ -1613,7 +1641,10 @@ def install(g):
             self.stats['banos_barro'] += 1
         if xp_gain > 0:
             self.add_xp(xp_gain)
-        self._mood(2)
+        try:
+            self._mood('carino', 2)
+        except Exception:
+            pass
         self.happy_until = time.time() + 3.0
         self.snd.play('reto' if kind == 'barro' else 'pop')
         self.say(msg, 5)
@@ -1640,8 +1671,67 @@ def install(g):
         except Exception:
             pass
 
+    _FUJI_ART = [
+        '......RRR.............',
+        '.....RRRRR............',
+        '.....RRRRR...KKK......',
+        '......RRR...KWWWK.....',
+        '...........KWWWWCK....',
+        '..........KWWWCCWCK...',
+        '.........KWWCCWWCCWK..',
+        '........KMMCWCCWWMMMK.',
+        '.......KMMMMMWWMMMMMDK',
+        '......KMMMMMMMMMMMMDDK',
+        '.....KMMMMMDDMMMMMDDDK',
+        '....KMMMMDDDDDMMMDDDDK',
+        '...KGGMMMDDDDDDDDDDGGK',
+        '..KGGGGggMMMMDDDDggGGK',
+        '.KEEEEEGGGGggggGGGGEEK',
+        '.KKKKKKKKKKKKKKKKKKKKK',
+    ]
+    _FUJI_PAL = {
+        'K': '#101812', 'W': '#f5f9ff', 'C': '#b8cde8', 'R': '#ff6b57',
+        'M': '#2b4434', 'D': '#192920', 'G': '#28c755', 'g': '#174d28', 'E': '#4cff7a',
+    }
+
+    def _draw_fuji(self):
+        st = self.state
+        act = st.get('historia_activa') or st.get('raid_activa') or st.get('expedicion')
+        if not isinstance(act, dict):
+            return
+        fin = float(act.get('fin', 0) or 0)
+        hora = datetime.datetime.fromtimestamp(fin).strftime('%H:%M') if fin > 0 else '--:--'
+        tag = 'HIST' if st.get('historia_activa') else ('RAID' if st.get('raid_activa') else 'EXP')
+        s_px = max(2, int(g.get('S', 3) or 3))
+        key = ('fuji', tag, hora, s_px)
+        if getattr(self, 'last_frame_key', None) == key:
+            return
+        self.last_frame_key = key
+        cv = getattr(self, 'cv', None)
+        if cv is None:
+            return
+        cw = int(g.get('CW', 160) or 160)
+        ch = int(g.get('CH', 160) or 160)
+        cv.delete('all')
+        w_art = len(_FUJI_ART[0]) * s_px
+        h_art = len(_FUJI_ART) * s_px
+        x0 = (cw - w_art) // 2
+        y0 = max(2, ch - h_art - max(10, s_px * 3))
+        if hasattr(self, '_blit'):
+            self._blit(_FUJI_ART, x0, y0, _FUJI_PAL, s_px)
+        else:
+            for r_i, row in enumerate(_FUJI_ART):
+                for c_i, ch_p in enumerate(row):
+                    if ch_p in _FUJI_PAL:
+                        px = x0 + c_i * s_px
+                        py = y0 + r_i * s_px
+                        cv.create_rectangle(px, py, px + s_px, py + s_px, fill=_FUJI_PAL[ch_p], width=0)
+        font_sz = max(7, min(11, int(s_px * 2.1)))
+        cv.create_text(cw // 2, y0 + h_art + max(6, s_px * 2), text=f'🗻 {tag} {hora}', fill='#4cff7a', font=(FONT, font_sz, 'bold'))
+
     def patched_animate_frame(self, t):
         if self.away():
+            self._draw_fuji()
             return
         return orig_animate_frame(self, t)
 
@@ -1752,8 +1842,8 @@ def install(g):
             if dt_now.weekday() >= 5:
                 self.unlock('exp_pc_finde')
 
-    def patched_foreground(self, exe, title, hwnd):
-        orig_foreground(self, exe, title, hwnd)
+    def patched_foreground(self, hwnd, exe, title, now, idle):
+        orig_foreground(self, hwnd, exe, title, now, idle)
         self._check_pc_app_achievements(exe, title, hwnd)
 
     def patched_poll(self):
@@ -2519,6 +2609,8 @@ def install(g):
         Pet.add_note = lambda self, *a, **kw: (orig_add_note(self, *a, **kw), self._check_new_achievements())[0]
 
     Pet._build_pet = patched_build_pet
+    Pet._draw_fuji = _draw_fuji
+    Pet._draw_sign = _draw_fuji
     Pet._animate_frame = patched_animate_frame
     Pet.away = patched_away
     Pet.add_xp = patched_add_xp
@@ -2557,11 +2649,11 @@ def install(g):
     if orig_release:
         Pet._release = patched_release
     if orig_clean_all:
-        Pet.clean_all = lambda self: (orig_clean_all(self), self.unlock('exp_caca_rapida'), self._check_new_achievements())[0]
+        Pet.clean_all = lambda self, *a, **kw: (orig_clean_all(self, *a, **kw), self.unlock('exp_caca_rapida'), self._check_new_achievements())[0]
     if orig_cure:
-        Pet.cure = lambda self: (orig_cure(self), self.stats.__setitem__('curas_dadas', self.stats['curas_dadas'] + 1), self._check_new_achievements())[0]
+        Pet.cure = lambda self, *a, **kw: (orig_cure(self, *a, **kw), self.stats.__setitem__('curas_dadas', self.stats['curas_dadas'] + 1), self._check_new_achievements())[0]
     if orig_hide:
-        Pet.hide = lambda self: (orig_hide(self), self.stats.__setitem__('escondites', self.stats['escondites'] + 1), self.unlock('exp_esconder_5') if self.stats['escondites'] >= 5 else None)[0]
+        Pet.hide = lambda self, *a, **kw: (orig_hide(self, *a, **kw), self.stats.__setitem__('escondites', self.stats['escondites'] + 1), self.unlock('exp_esconder_5') if self.stats['escondites'] >= 5 else None)[0]
     if orig_set_alias:
         Pet.set_alias = lambda self, *a, **kw: (orig_set_alias(self, *a, **kw), self.unlock('exp_alias_cambio'))[0]
     if orig_set_scale:
@@ -3288,6 +3380,343 @@ def install(g):
             bg=BG, fg=THEME_ACCENT, font=(FONT, 10, 'bold'),
         ).pack(anchor='w', padx=10, pady=(0, 12))
 
+    # --- Visual Pixel-Art Sticker Album (42 custom 12x12 sprites rendered via tk.PhotoImage) ---
+    CROMO_ART = {
+        'rata': ({'K':'#121216','B':'#8f7b6e','b':'#5e4f45','P':'#ff8fa3','E':'#ff3b3b'}, [
+            '............', '..KK....KK..', '.KPKK..KKPK.', '.KBBBBBBBBK.', 'KBBBBEEBBBK.', 'KBBBBBBBPBK.',
+            '.KBBBBBBBBK.', '..KbbbbbbK..', '..KbbbbbbKK.', '.KbbbbbbK..K', '..KK..KK....', '............',
+        ]),
+        'slime': ({'K':'#121216','B':'#7a4f2d','H':'#b57e4c','W':'#ffffff'}, [
+            '............', '....KKKK....', '..KKHHHHKK..', '.KHHHHHHHHK.', '.KHHWKKWWHK.', 'KHHHBKKBBHHK',
+            'KBBBBBBBBBBK', 'KBBBBBBBBBKK', '.KBBBBBBBBK.', '..KKKKKKKK..', '............', '............',
+        ]),
+        'polilla': ({'K':'#121216','W':'#cfd6c9','b':'#8a9183','Y':'#e8d274'}, [
+            '............', '.KKK....KKK.', 'KWWWK..KWWWK', 'KWbWKYYKWbWK', 'KWbWKYYKWbWK', '.KKWKYYKWKK.',
+            '..KKYYYYKK..', '..KWKYYKWK..', '.KWWKYYKWWK.', '.KKKK..KKKK.', '............', '............',
+        ]),
+        'goblin': ({'K':'#121216','G':'#4ca64c','g':'#2e6e2e','E':'#ffe64d','H':'#3b78b8'}, [
+            '............', '...KKKKKK...', 'KKGGGGGGGGKK', 'KGGEEGGEEGGK', '.KGGGGGGGGK.', '.KGGKKKKGGK.',
+            '..KggggggK..', '.KHHHHHHHHK.', '.KHHHHHHHHK.', '..KK....KK..', '............', '............',
+        ]),
+        'esqueleto': ({'K':'#121216','W':'#edf2f7','S':'#b8c4d0','R':'#ff5c5c'}, [
+            '....KKKK....', '...KWWWWK...', '..KWWKKWWK..', '..KWKRRKWK..', '..KWWWWWWK..', '...KSSSSK...',
+            '..KKKKKKKK..', '...KWKKWK...', '..KKWWWWKK..', '...KSSSSK...', '..KK....KK..', '............',
+        ]),
+        'murcielago': ({'K':'#121216','P':'#4a3b5c','G':'#4cff7a','O':'#ff8c24'}, [
+            '............', '...KK..KK...', '...KPPPPK...', 'KK.KPGGPK.KK', 'KPKKPPPPKKPK', 'KPPKPPPPKPPK',
+            'KPPKOPPOKPPK', '.KK.KPPK.KK.', '....KPPK....', '...KK..KK...', '............', '............',
+        ]),
+        'gnomo': ({'K':'#121216','R':'#e04848','W':'#ffffff','C':'#f0c090','B':'#4a7fd4'}, [
+            '.....KK.....', '....KRRK....', '...KRRRRK...', '..KRRRRRRK..', '..KCCCCCCK..', '..KCKCCKCK..',
+            '..KWWWWWWK..', '...KWWWWK...', '..KBBBBBBK..', '..KK....KK..', '............', '............',
+        ]),
+        'zombi': ({'K':'#121216','G':'#649e5c','S':'#4a607a','B':'#d9d9d9','R':'#d94848'}, [
+            '...KKKKKK...', '..KGGGGGGK..', '..KGKRRKGK..', '..KGGGGGGK..', '..KGGKKGGK..', '..KSSSSSSK..',
+            '.KSSSSSSSSK.', '..KSSSSSSK..', '..KBBBBBBK..', '..KK....KK..', '............', '............',
+        ]),
+        'araña': ({'K':'#121216','D':'#2d2d38','R':'#ff3b3b','W':'#a8e6ff'}, [
+            '............', '.K........K.', '..K.KKKK.K..', 'K..KDDDDK..K', '.KKDRRRRDKK.', 'K.KDDDDDDK.K',
+            '.K.KDDDDK.K.', 'K...KKKK...K', '..K......K..', '.K........K.', '............', '............',
+        ]),
+        'spam': ({'K':'#121216','Y':'#ffd166','G':'#c9972c','W':'#ffffff','R':'#ff4d4d'}, [
+            '....KKKK....', '..KKYYYYKK..', '..KYGGGGYK..', '.KKKKKKKKKK.', '.KWWWWWWWWK.', '.KWWRWWWRWK.',
+            '.KWWWWWWWWK.', '.KWKKKKKKWK.', '.KWWWWWWWWK.', '.KKKKKKKKKK.', '............', '............',
+        ]),
+        'troll': ({'K':'#121216','B':'#5f7a58','b':'#3d5238','T':'#f2ead3','R':'#ff5c5c'}, [
+            '...KKKKKK...', '..KBBBBBBK..', '.KBBKRRKBBK.', '.KBBBBBBBBK.', '.KBKBBBBKBK.', '.KBTKKKKTBK.',
+            '..KbbbbbbK..', '.KbbbbbbbbK.', '.KbbbbbbbbK.', '..KKK..KKK..', '............', '............',
+        ]),
+        'golem': ({'K':'#121216','W':'#f4f1e6','S':'#cfc8b4','G':'#4cff7a'}, [
+            '..KKKKKKKK..', '..KWWWWWWK..', '..KWKGGKWK..', '.KWWWWWWWWK.', 'KWWSSSSSSWWK', 'KWWSWWWWWSWK',
+            'KWWSSSSSSWWK', '.KWWWWWWWWK.', '..KSSKKSSK..', '..KKK..KKK..', '............', '............',
+        ]),
+        'fantasma': ({'K':'#121216','C':'#b8f2ff','W':'#ffffff','B':'#214e66'}, [
+            '....KKKK....', '...KWWWWK...', '..KWWCCWWK..', '..KCBKKBCK..', '..KCCCCCCK..', '.KCCCCCCCCK.',
+            '.KCCCCCCCCK.', '.KCCCCCCCCK.', '.KC.KCCK.CK.', '....K..K....', '............', '............',
+        ]),
+        'lagarto': ({'K':'#121216','G':'#3bbf64','g':'#22783d','Y':'#ffe066','R':'#ff4d4d'}, [
+            '..KKKKKKKK..', '.KGGGGGGGGK.', '.KGKYYKKGGK.', '.KGGGGGGGGK.', '..KGKRRKGK..', '..KggggggK..',
+            '.KGGGGGGGGK.', '.KggGGGGggK.', '..KKg..gKK..', '............', '............', '............',
+        ]),
+        'minotauro': ({'K':'#121216','W':'#f5eedc','B':'#78442a','R':'#ff3b3b','Y':'#ffd166'}, [
+            'KK........KK', 'KWK.KKKK.KWK', '.KWKBBBBKWK.', '..KBRBBRBK..', '..KBBBBBBK..', '..KBYYYYBK..',
+            '.KBBBBBBBBK.', '.KBBBBBBBBK.', '..KKK..KKK..', '............', '............', '............',
+        ]),
+        'ogro': ({'K':'#121216','G':'#4f8042','C':'#7ad4ff','W':'#ffffff','R':'#ff5c5c'}, [
+            '..KKKKKKKK..', '.KCCCCCCCCK.', '.KCCWWWWCCK.', '.KGGGGGGGGK.', '.KGGKRRKGGK.', '.KGGGGGGGGK.',
+            'KGGCCCCCCGGK', '.KGGGGGGGGK.', '..KKK..KKK..', '............', '............', '............',
+        ]),
+        'sirena': ({'K':'#121216','C':'#5ee6ff','P':'#f2c2a2','G':'#28c755','Y':'#ffd166'}, [
+            '...KKKKKK...', '..KCCCCCCK..', '..KCPPPPCK..', '..KCPKKPCK..', '...KPPPPK...', '..KGGGGGGK..',
+            '..KGGYYGGK..', '...KGGGGK...', '....KGGK....', '..KKGGGGKK..', '............', '............',
+        ]),
+        'liche': ({'K':'#121216','P':'#8e44ad','G':'#4cff7a','W':'#e6edf5'}, [
+            '...KKKKKK...', '..KPPPPPPK..', '.KPPWWWWPPK.', '.KPWKGGKWPK.', '..KWWWWWWK..', '..KPPPPPPK..',
+            '.KPPPPPPPPK.', '.KP.KPPK.PK.', '..K.KPPK.K..', '....KKKK....', '............', '............',
+        ]),
+        'basilisco': ({'K':'#121216','B':'#1e6bff','b':'#113fa6','W':'#ffffff','Y':'#ffe64d'}, [
+            '....KKKK....', '..KKBBBBKK..', '.KBBYKKYBBK.', '.KBBBBBBBBK.', '..KBBWWBBK..', '..KbbbbbbK..',
+            '.KBBBBBBBBK.', 'KBB.KbbK.BBK', '.KK..KK..KK.', '............', '............', '............',
+        ]),
+        'hidra': ({'K':'#121216','G':'#2eb85c','g':'#176933','R':'#ff4d4d'}, [
+            '.KK..KK..KK.', 'KGGKKGGKKGGK', 'KGRKKGRKKGRK', '.KGK.KGK.KGK', '..KGGGGGGK..', '..KggggggK..',
+            '.KGGGGGGGGK.', '.KggggggggK.', '..KKKKKKKK..', '............', '............', '............',
+        ]),
+        'dragon': ({'K':'#121216','R':'#cc2936','O':'#ff8533','Y':'#ffd166'}, [
+            'KK........KK', 'KRK.KKKK.KRK', '.KRKRRRRKRK.', '..KRYKKYRK..', '..KRRRRRRK..', 'KKROOOOOORKK',
+            'KRRRRRRRRRRK', '.KRRRRRRRRK.', '..KKK..KKK..', '............', '............', '............',
+        ]),
+        'kraken': ({'K':'#121216','P':'#c259b6','p':'#7a2e72','Y':'#ffd166'}, [
+            '...KKKKKK...', '..KPPPPPPK..', '.KPPPPPPPPK.', '.KPPYKKYPPK.', '..KPPPPPPK..', '.KppppppppK.',
+            'KP.KP..PK.PK', 'K..KP..PK..K', '.K.K....K.K.', '............', '............', '............',
+        ]),
+        'vampiro': ({'K':'#121216','D':'#1f1f2e','R':'#ff2e4c','W':'#e6e6f0','C':'#4cff7a'}, [
+            '..KKKKKKKK..', '.KDDDDDDDDK.', '.KDWWWWWWK..', '.KDWKRRKWDK.', '.KDDDDDDDDK.', 'KDRDDDDDDRDK',
+            'KDRDDDDDDRDK', '.KDDDDDDDDK.', '..KKC..CKK..', '............', '............', '............',
+        ]),
+        'titan': ({'K':'#121216','R':'#d93838','O':'#f27d24','G':'#4a4e57','W':'#ffffff'}, [
+            '.KKKKKKKKKK.', 'KGGGGGGGGGGK', 'KRRRRRRRRRRK', 'KRWWKKKKWWRK', 'KRRRRRRRRRRK', 'KGOOOOOOOOGK',
+            'KGGGGGGGGGGK', 'KGG.KKKK.GGK', 'KGG......GGK', '.KK......KK.', '............', '............',
+        ]),
+        'nigromante': ({'K':'#121216','G':'#28c755','D':'#22262e','C':'#7fe3e0'}, [
+            '...KKKKKK...', '..KDDDDDDK..', '.KDDCCCCDDK.', '.KDCKKKKCDK.', '..KDDDDDDK..', '.KDDGGGGDDK.',
+            'KDDDDGGDDDDK', '.KDDDDDDDDK.', '..KKK..KKK..', '............', '............', '............',
+        ]),
+        'demonio': ({'K':'#121216','R':'#c91e2a','Y':'#ffe64d','D':'#4a0b12'}, [
+            '.KK......KK.', '.KRK.KK.KRK.', '..KRRRRRRK..', '..KRYKKYRK..', '..KRRRRRRK..', '.KDDDDDDDDK.',
+            'KRRRRRRRRRRK', '.KRRKKKKRRK.', '..KK....KK..', '............', '............', '............',
+        ]),
+        'dios_lag': ({'K':'#121216','G':'#4cff7a','C':'#28c755','D':'#142419'}, [
+            '..KKKKKKKK..', '.KGGGGGGGGK.', '.KGDKGGKDGK.', '.KGGCCCCGGK.', '.KGGGGGGGGK.', '..KKDDDDKK..',
+            '.KGGCCCCGGK.', '.KGDGGGGDGK.', '..KKKKKKKK..', '............', '............', '............',
+        ]),
+        'corrupto': ({'K':'#121216','M':'#ff3bd4','C':'#3bf0ff','G':'#4cff7a','W':'#ffffff'}, [
+            '.KK.KKK.KK..', 'KMMKCCCKGGK.', 'KM.KWWWK.GK.', 'KCCKMMMKCCK.', '.KKGKKKCKK..', 'KGGKMMMKCCK.',
+            'KM.KCCCKWWK.', '.KK.KKK.KK..', '.K.K...K.K..', '............', '............', '............',
+        ]),
+        'jefe_0': ({'K':'#121216','G':'#c8d0d8','D':'#59626d','W':'#ffffff','R':'#ff3b3b'}, [
+            '...KKKKKK...', '..KWWWWWWK..', '.KKKKKKKKKK.', 'KGGGGGGGGGGK', 'KGRGGGGGGGGK', 'KGGGGGGGGGGK',
+            '.KKKKKKKKKK.', '..KDDDDDDK..', '..KKKKKKKK..', '............', '............', '............',
+        ]),
+        'jefe_1': ({'K':'#121216','R':'#e03e3e','Y':'#ffd166','W':'#ffffff'}, [
+            '..KKKKKKKK..', '.KRRRRRRRRK.', '.KRYYYYYYRK.', '.KRYKWWKYRK.', '.KRYKWWKYRK.', '..KRRRRRRK..',
+            '..KRRYYRRK..', '...KRRRRK...', '....KKKK....', '............', '............', '............',
+        ]),
+        'jefe_2': ({'K':'#121216','G':'#4cff7a','D':'#1a261e','Y':'#ffd166'}, [
+            '............', 'KKKKKKKKKKKK', 'KGGGGGGGGGDK', 'KGGGGGGGGGYK', 'KGGGGGGGGGDK', 'KKKKKKKKKKKK',
+            '..KDDDDDDK..', '..KYY..YYK..', '..KKKKKKKK..', '............', '............', '............',
+        ]),
+        'jefe_3': ({'K':'#121216','S':'#c9d1e0','W':'#ffffff','B':'#182028'}, [
+            '....KKKK....', '...KSSSSK...', '..KSK..KSK..', '..KSWWWWKSK.', '..KSKBKKBSK.', '..KSSSSSSK..',
+            '..KSK..KSK..', '..KSK..KSK..', '...KSSSSK...', '....KKKK....', '............', '............',
+        ]),
+        'jefe_4': ({'K':'#121216','B':'#2478ff','W':'#ffffff','Y':'#ffd166'}, [
+            '..KKKKKKKK..', '.KBBBBBBBBK.', '.KBWWWWWWBK.', '.KBWBBBBWBK.', '.KBWYKKYWBK.', '.KBBBBBBBBK.',
+            '..KKKKKKKK..', '...KBBBBK...', '..KKKKKKKK..', '............', '............', '............',
+        ]),
+        'jefe_5': ({'K':'#121216','Y':'#ffd166','P':'#b56bff','W':'#ffffff'}, [
+            '.K..KKKK..K.', '.KYKYYYYKYK.', '..KKKKKKKK..', '.KPPPPPPPPK.', '.KPWKKKKWPK.', '.KPPPPPPPPK.',
+            '..KPPPPPPK..', '...KKKKKK...', '............', '............', '............', '............',
+        ]),
+        'jefe_6': ({'K':'#121216','W':'#f4f7fa','R':'#ff3b3b','S':'#b8c4d0'}, [
+            '.KKKKKKKKKK.', 'KWWWWWWWWWWK', 'KWRWWWWWWRWK', 'KWWWRRRRWWWK', 'KWWWWWWWWWWK', 'KSSSSSSSSSSK',
+            '.KWWWWWWWWK.', '.KSSK..KSSK.', '..KK....KK..', '............', '............', '............',
+        ]),
+        'jefe_7': ({'K':'#121216','D':'#2d333b','Y':'#ffd166','S':'#8b949e'}, [
+            '....KKKK....', '...KYYYYK...', '..KDDDDDDK..', '..KDDDDDDK..', '...KSSSSK...', '....KDDK....',
+            '...KDDDDK...', '..KDDK.KDDK.', '.KDDK...KDDK', '..KK.....KK.', '............', '............',
+        ]),
+        'jefe_final': ({'K':'#121216','G':'#4cff7a','D':'#151f18','Y':'#ffd166'}, [
+            '.K..KKKK..K.', '.KYKYYYYKYK.', '..KDDDDDDK..', '.KDDGKKGDDK.', '.KDDDDDDDDK.', 'KDDDGGGGDDDK',
+            'KDDDDDDDDDDK', '.KDDDDDDDDK.', '..KKK..KKK..', '............', '............', '............',
+        ]),
+        'esp_bartolo': ({'K':'#121216','W':'#f5f7fa','B':'#6e4e35','G':'#4cff7a'}, [
+            '...KKKKKK...', '..KBBBBBBK..', '..KWWWWWWK..', '..KWKGGKWK..', '..KWWWWWWK..', '...KWWWWK...',
+            '..KKKKKKKK..', '.KBBBBBBBBK.', '..KK....KK..', '............', '............', '............',
+        ]),
+        'esp_cerradura': ({'K':'#121216','Y':'#ffd166','G':'#c9972c','R':'#ff4d4d'}, [
+            '..KKKKKKKK..', '.KYYYYYYYYK.', '.KYYKKKKYYK.', '.KYKRRRRKYK.', '.KGGGGGGGGK.', '.KGGGKKGGGK.',
+            '.KGGGKKGGGK.', '.KGGGGGGGGK.', '..KKKKKKKK..', '............', '............', '............',
+        ]),
+        'esp_mercader': ({'K':'#121216','P':'#3b2a54','G':'#4cff7a','Y':'#ffd166'}, [
+            '....KKKK....', '...KPPPPK...', '..KPPPPPPK..', '.KPPKKKKPPK.', '.KPKYKKYKPK.', '.KPPPPPPPPK.',
+            '..KPPPPPPK..', '.KPPPPPPPPK.', '..KKKKKKKK..', '............', '............', '............',
+        ]),
+        'esp_holo': ({'K':'#121216','B':'#4cff7a','b':'#28c755','H':'#b8ffd0','G':'#ffd166','W':'#ffffff'}, [
+            '...KKKKKK...', '..KHHHHHHK..', '.KHBBBBBBHK.', '.KBWKKKKWBK.', '.KBBBBBBBBK.', '.KBBGGGGGBK.',
+            'KKBBBBGGGGBK', '.KbbBBBBBBK.', '..KbbbbbbK..', '...KK..KK...', '............', '............',
+        ]),
+        'esp_sistema': ({'K':'#121216','C':'#5ee6ff','G':'#4cff7a','W':'#ffffff'}, [
+            '..KKKKKKKK..', '.KCCCCCCCCK.', '.KCWWKKWWCK.', '.KCCCCCCCCK.', '.KCWWWWWWCK.', '.KCCCCCCCCK.',
+            '..KKKKKKKK..', '...KGGGGK...', '..KKKKKKKK..', '............', '............', '............',
+        ]),
+    }
+
+    _CROMO_PHOTO_CACHE = {}
+
+    def _get_cromo_photo(cid, unlocked, rar_hex, scale=4):
+        ckey = (cid, bool(unlocked), rar_hex, scale)
+        if ckey in _CROMO_PHOTO_CACHE:
+            return _CROMO_PHOTO_CACHE[ckey]
+        art = CROMO_ART.get(cid)
+        if art is None:
+            art = ({'K':'#121216','G':'#4cff7a','D':'#1f3325'}, [
+                '..KKKKKKKK..', '.KDDDDDDDDK.', '.KDDGGGGDDK.', '.KDGKKKKGDK.', '.KDDDDGGDDK.', '.KDDDGGDDDK.',
+                '.KDDGGGGDDK.', '.KDDDDDDDDK.', '.KDDDGGDDDK.', '..KKKKKKKK..', '............', '............',
+            ])
+        pal, rows = art
+        sz = 12 * scale
+        img = tk_mod.PhotoImage(width=sz, height=sz)
+        bg_cell = '#0d1710' if unlocked else '#090e0a'
+        sil_col = '#1d3023'
+        sil_hi = '#4cff7a'
+        q_mask = {
+            (2,4),(2,5),(2,6),(2,7),(3,7),(4,6),(4,5),(5,5),(7,5),
+        }
+        grid_rows = []
+        for r_i in range(12):
+            row = rows[r_i] if r_i < len(rows) else '............'
+            px_row = []
+            for c_i in range(12):
+                ch_p = row[c_i] if c_i < len(row) else '.'
+                if unlocked:
+                    col = pal.get(ch_p, bg_cell) if ch_p != '.' else bg_cell
+                else:
+                    if (r_i, c_i) in q_mask:
+                        col = sil_hi
+                    elif ch_p != '.':
+                        col = sil_col
+                    else:
+                        col = bg_cell
+                px_row.extend([col] * scale)
+            row_t = tuple(px_row)
+            grid_rows.extend([row_t] * scale)
+        try:
+            img.put(tuple(grid_rows))
+        except Exception:
+            pass
+        _CROMO_PHOTO_CACHE[ckey] = img
+        return img
+
+    orig_panel_album = getattr(Panel, '_album', None)
+
+    def patched_panel_album(self):
+        a = self.app
+        st = a.state
+        album_mod = g.get('album')
+        tienda_mod = g.get('tienda')
+        if album_mod is None:
+            if orig_panel_album:
+                orig_panel_album(self)
+            return
+        self._cromo_imgs = []
+        total = len(album_mod.CROMOS)
+        got = sum(1 for k in album_mod.CROMOS if st.get('album', {}).get(k, 0) > 0)
+        dup = sum(max(0, v - 1) for v in st.get('album', {}).values())
+        mon = int(st.get('monedas', 0) or 0)
+        price = tienda_mod.BY_ID['sobre'][2] if (tienda_mod and 'sobre' in tienda_mod.BY_ID) else 180
+
+        buttons = [(
+            f'🃏 Abrir sobre · {price} 🪙',
+            a.open_sobre,
+            THEME_ACCENT if mon >= price else '#2d4734',
+        )]
+        if dup > 0:
+            rep_c = sum(
+                (v - 1) * album_mod.RAREZAS[album_mod.CROMOS[k][1]][2]
+                for k, v in st.get('album', {}).items()
+                if v > 1 and k in album_mod.CROMOS
+            )
+            buttons.append((f'Vender repetidas (+{rep_c} 🪙)', a.sell_duplicates, '#c9d1e0'))
+
+        self._card(
+            THEME_ACCENT2,
+            f'🃏 Álbum de cromos: {got}/{total}',
+            [(
+                'Salen al vencer en Mazmorra, en Historia, al pescar y en los sobres. Completa cada página para cobrar su premio.',
+                DIM, 'italic',
+            )],
+            title_fg=THEME_ACCENT,
+            buttons=buttons,
+        )
+
+        pages = (
+            ('superficie', 'Superficie'),
+            ('profundidades', 'Profundo'),
+            ('abismo', 'Abismo'),
+            ('jefes', 'Jefes'),
+            ('especiales', 'Especiales'),
+        )
+        sub = self._subtabs('album', pages, THEME_ACCENT)
+        pid = sub if sub in album_mod.PAGINAS else 'superficie'
+        ptitle, coins_p, tier_p = album_mod.PAGINAS[pid]
+        ids = album_mod.de_pagina(pid)
+        have = sum(1 for k in ids if st.get('album', {}).get(k, 0) > 0)
+        claimed = pid in st.get('album_premios', ())
+        tier_name = NIVELES.get(tier_p, {}).get('nombre', tier_p)
+
+        pbtns = []
+        if a.page_done(pid) and not claimed:
+            pbtns.append(('🎁 Cobrar premio', lambda p=pid: a.claim_page(p), THEME_ACCENT))
+        status_line = (
+            ('✔ Página completada y premio cobrado.', THEME_ACCENT, 'bold')
+            if claimed
+            else (f'{have}/{len(ids)} cromos · Premio: {fmt(coins_p)} 🪙 + objeto {tier_name}.', FG, 'normal')
+        )
+        self._card(THEME_ACCENT if have == len(ids) else THEME_BORDER, ptitle, [status_line], title_fg=FG, buttons=pbtns)
+
+        grid = tk_mod.Frame(self.inner, bg=BG)
+        grid.pack(fill='x', padx=6, pady=(2, 10))
+        grid.columnconfigure(0, weight=1, uniform='cromo')
+        grid.columnconfigure(1, weight=1, uniform='cromo')
+
+        for idx_c, cid in enumerate(ids):
+            name, rar, _, desc = album_mod.CROMOS[cid]
+            rname, rcol, _, _ = album_mod.RAREZAS[rar]
+            n = int(st.get('album', {}).get(cid, 0) or 0)
+            unlocked = n > 0
+            card_bg = '#112116' if unlocked else '#0d120e'
+            border_col = rcol if unlocked else THEME_BORDER
+
+            cell = tk_mod.Frame(grid, bg=border_col, padx=1, pady=1)
+            cell.grid(row=idx_c // 2, column=idx_c % 2, sticky='nsew', padx=4, pady=4)
+            inner_c = tk_mod.Frame(cell, bg=card_bg, padx=7, pady=7)
+            inner_c.pack(fill='both', expand=True)
+
+            top_row = tk_mod.Frame(inner_c, bg=card_bg)
+            top_row.pack(fill='x')
+
+            photo = _get_cromo_photo(cid, unlocked, rcol, scale=4)
+            self._cromo_imgs.append(photo)
+            pic_frame = tk_mod.Frame(top_row, bg=rcol if unlocked else '#1d3023', padx=2, pady=2)
+            pic_frame.pack(side='left', padx=(0, 8), pady=1)
+            tk_mod.Label(pic_frame, image=photo, bg='#0d1710' if unlocked else '#090e0a', bd=0).pack()
+
+            info_col = tk_mod.Frame(top_row, bg=card_bg)
+            info_col.pack(side='left', fill='both', expand=True)
+            cnt_txt = f'  ×{n}' if n > 1 else ''
+            tk_mod.Label(
+                info_col,
+                text=(name if unlocked else '???') + cnt_txt,
+                bg=card_bg, fg=FG if unlocked else DIM,
+                font=(FONT, 9, 'bold'), anchor='w', justify='left',
+                wraplength=max(120, int(getattr(self, 'wrap', 520)) // 2 - 90),
+            ).pack(anchor='w', fill='x')
+            tk_mod.Label(
+                info_col,
+                text=f'★ {rname}' + (' · ✨ Holo' if unlocked and cid == 'esp_holo' else ''),
+                bg=card_bg, fg=rcol if unlocked else '#435e49',
+                font=(FONT, 8, 'bold'), anchor='w',
+            ).pack(anchor='w', pady=(2, 0))
+
+            tk_mod.Label(
+                inner_c,
+                text=desc if unlocked else 'Cromo por descubrir en Mazmorra, Historia o sobres.',
+                bg=card_bg, fg=DIM if unlocked else '#435e49',
+                font=(FONT, 8, 'italic'), anchor='w', justify='left',
+                wraplength=max(160, int(getattr(self, 'wrap', 520)) // 2 - 36),
+            ).pack(anchor='w', fill='x', pady=(5, 0))
+
     Panel.__init__ = patched_panel_init
     if orig_panel_header:
         Panel._header = patched_panel_header
@@ -3301,6 +3730,7 @@ def install(g):
     Panel._raid = panel_raid
     Panel._historia = panel_historia
     Panel._juegos = patched_panel_juegos
+    Panel._album = patched_panel_album
     Panel._amigos = patched_panel_amigos
     Panel._duelo = panel_duelo
     Panel._ajustes = patched_panel_ajustes
