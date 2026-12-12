@@ -1,6 +1,6 @@
 
 [README.md](https://github.com/user-attachments/files/36263230/README.md)
-# 🦖 TamaGT-Rex by Plodi (`V1.0.0`)
+# 🦖 TamaGT-Rex by Plodi
 
 **TamaGT-Rex** es una mascota virtual *pixel-art* de escritorio para Windows (estilo Tamagotchi clásico con interfaz Negro y Verde) que vive sobre tu pantalla, reacciona en tiempo real a tu actividad en el PC y evoluciona desde un pequeño **Huevo Tamagotchi** hasta convertirse en un **Tamagtrex Supremo**.
 
