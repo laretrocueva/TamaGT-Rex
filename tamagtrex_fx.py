@@ -58,6 +58,150 @@ THEMES = {
         'gold': '#ffe66d',
         'red': '#ff4d6d',
     },
+    'ciberazul': {
+        'label': '🔵 Ciberpunk Hielo (Azul Neón)',
+        'bg': '#060e18',
+        'bg2': '#0d1c2e',
+        'fg': '#dff2ff',
+        'dim': '#729ec2',
+        'accent': '#00d4ff',
+        'accent2': '#3a86ff',
+        'border': '#183554',
+        'gold': '#70f8ff',
+        'red': '#ff5470',
+    },
+    'volcan': {
+        'label': '🌋 Magma Volcánico (Rojo & Lava)',
+        'bg': '#140606',
+        'bg2': '#260d0d',
+        'fg': '#ffece6',
+        'dim': '#bf7b73',
+        'accent': '#ff5733',
+        'accent2': '#ff8d1a',
+        'border': '#4f1b18',
+        'gold': '#ffb703',
+        'red': '#ff3b3b',
+    },
+    'dorado': {
+        'label': '👑 Dorado Faraón (Negro & Oro)',
+        'bg': '#0c0b07',
+        'bg2': '#1a170e',
+        'fg': '#fff6db',
+        'dim': '#b09d6b',
+        'accent': '#ffd24c',
+        'accent2': '#d4a017',
+        'border': '#473a18',
+        'gold': '#ffe47a',
+        'red': '#ff6b57',
+    },
+    'sakura': {
+        'label': '🌸 Sakura Retro (Rosa Suave)',
+        'bg': '#170c14',
+        'bg2': '#261421',
+        'fg': '#ffeaf5',
+        'dim': '#c48aa9',
+        'accent': '#ff7ab8',
+        'accent2': '#f4a2c8',
+        'border': '#4c2640',
+        'gold': '#ffd1e8',
+        'red': '#ff4d6d',
+    },
+    'vampiro': {
+        'label': '🧛 Vampiro Gótico (Morado Oscuro)',
+        'bg': '#12101a',
+        'bg2': '#1e1b2c',
+        'fg': '#f0ecff',
+        'dim': '#8e84ad',
+        'accent': '#bd93f9',
+        'accent2': '#ff79c6',
+        'border': '#393254',
+        'gold': '#f1fa8c',
+        'red': '#ff5555',
+    },
+    'artico': {
+        'label': '❄️ Ártico Nórdico (Hielo Suave)',
+        'bg': '#10161e',
+        'bg2': '#1a2330',
+        'fg': '#ecf4ff',
+        'dim': '#8ba1ba',
+        'accent': '#88c0d0',
+        'accent2': '#81a1c1',
+        'border': '#2e3e52',
+        'gold': '#ebcb8b',
+        'red': '#bf616a',
+    },
+    'oceano': {
+        'label': '🌊 Abismo Oceánico (Turquesa)',
+        'bg': '#051417',
+        'bg2': '#0b2429',
+        'fg': '#dcfafc',
+        'dim': '#6ea8b0',
+        'accent': '#1de9b6',
+        'accent2': '#00b8d4',
+        'border': '#13444d',
+        'gold': '#64ffda',
+        'red': '#ff6e6e',
+    },
+    'bosque': {
+        'label': '🌲 Bosque Jurásico (Musgo)',
+        'bg': '#0b130b',
+        'bg2': '#152414',
+        'fg': '#e6f5de',
+        'dim': '#83a677',
+        'accent': '#76c84d',
+        'accent2': '#4f9d3a',
+        'border': '#294725',
+        'gold': '#b5e48c',
+        'red': '#ff6b57',
+    },
+    'monocromo': {
+        'label': '🏁 Blanco & Negro (Alto Contraste)',
+        'bg': '#0a0a0a',
+        'bg2': '#171717',
+        'fg': '#f5f5f5',
+        'dim': '#9c9c9c',
+        'accent': '#ffffff',
+        'accent2': '#c4c4c4',
+        'border': '#3a3a3a',
+        'gold': '#e5e5e5',
+        'red': '#ff5555',
+    },
+    'nes_retro': {
+        'label': '🕹️ Consola 8-Bit (Rojo & Gris)',
+        'bg': '#141416',
+        'bg2': '#222228',
+        'fg': '#f2f2f2',
+        'dim': '#9e9ea8',
+        'accent': '#e63946',
+        'accent2': '#a8a8b4',
+        'border': '#40404c',
+        'gold': '#ffd166',
+        'red': '#ff4d4d',
+    },
+    'toxico': {
+        'label': '☣️ Tóxico UV (Lima & Violeta)',
+        'bg': '#100918',
+        'bg2': '#1b1128',
+        'fg': '#f0ffe0',
+        'dim': '#9880b5',
+        'accent': '#b8ff00',
+        'accent2': '#9d4edd',
+        'border': '#3a2257',
+        'gold': '#d4ff4d',
+        'red': '#ff4d6d',
+    },
+    'sepia': {
+        'label': '📜 Pergamino Sepia (Retro Clásico)',
+        'bg': '#17110c',
+        'bg2': '#261c14',
+        'fg': '#f5e8d7',
+        'dim': '#b0967b',
+        'accent': '#e09f5a',
+        'accent2': '#c27b38',
+        'border': '#4a3525',
+        'gold': '#f2c179',
+        'red': '#e05a47',
+    },
 }
 
 
@@ -888,7 +1032,7 @@ def draw_portrait_canvas(tk_mod, parent, app, sprites_mod, state, theme, frame_c
         etapa = int(state.get('etapa', 0) or 0)
         shiny = bool(state.get('shiny', False))
         pal = sprites_mod.palette_for_stage(etapa, shiny) if sprites_mod else {}
-        rows = sprites_mod.build_sprite(etapa, 'idle', 'normal', False) if sprites_mod else []
+        rows = sprites_mod.build_sprite('open', 'closed', 0, 'normal') if sprites_mod else []
         if rows and pal:
             scale = 2
             x0 = max(0, (44 - len(rows[0]) * scale) // 2)
@@ -899,6 +1043,8 @@ def draw_portrait_canvas(tk_mod, parent, app, sprites_mod, state, theme, frame_c
                         x = x0 + ci * scale
                         y = y0 + ri * scale
                         cv.create_rectangle(x, y, x + scale, y + scale, fill=pal[ch], width=0)
+        else:
+            cv.create_text(22, 22, text='🦖', fill=theme['accent'], font=('Segoe UI', 16))
     except Exception:
         cv.create_text(22, 22, text='🦖', fill=theme['accent'], font=('Segoe UI', 16))
     return outer
@@ -1004,8 +1150,8 @@ def render_duel_arena(tk_mod, parent, duel_data, sprites_mod, theme, font_name, 
         if not alive:
             cv.create_text(cx, cy, text='🦴', fill=theme['dim'], font=(font_name, 14))
             return
-        rows = sprites_mod.build_sprite(stage_idx, 'idle', 'happy', False) if sprites_mod else []
         pal = sprites_mod.palette_for_stage(stage_idx, False) if sprites_mod else {}
+        rows = sprites_mod.build_sprite('open', 'open', 0, 'normal') if sprites_mod else []
         if not rows or not pal:
             cv.create_text(cx + lunge, cy, text='🦖', fill=theme['accent'], font=(font_name, 16))
             return

@@ -687,6 +687,9 @@ def _configure_modules(g):
     import sprites
     import logros
 
+    g['sprites'] = sprites
+    g['logros'] = logros
+
     # Black & Green theme colors on main + juegos modules
     g['BG'] = THEME_BG
     g['BG2'] = THEME_BG2
@@ -721,6 +724,46 @@ def _configure_modules(g):
 
     sprites.palette_for_stage = patched_palette_for_stage
     g['palette_for_stage'] = patched_palette_for_stage
+
+    try:
+        import bandeja as _bandeja
+        _bandeja.palette_for_stage = patched_palette_for_stage
+        _bandeja.build_sprite = tamagtrex_build_sprite
+
+        def _trex_make_icon(stage=0):
+            import struct as _st
+            st_i = max(3, int(stage or 0))
+            pal = patched_palette_for_stage(st_i, False)
+            rows = tamagtrex_build_sprite('open', 'closed', 0, 'normal')
+            crop = [r[4:20] for r in rows[:16]]
+            imgs = []
+            for sc in (1, 2, 3, 4):
+                sz = 16 * sc
+                px = []
+                for y in range(sz):
+                    row_s = crop[y // sc]
+                    for x in range(sz):
+                        ch = row_s[x // sc]
+                        if ch == '.':
+                            px.append((0, 0, 0, 0))
+                        else:
+                            hx = pal.get(ch, '#28c755')
+                            px.append((int(hx[1:3], 16), int(hx[3:5], 16), int(hx[5:7], 16), 255))
+                imgs.append(_bandeja._png_rgba(px, sz, sz))
+            hdr = _st.pack('<HHH', 0, 1, len(imgs))
+            off = 6 + 16 * len(imgs)
+            dirs, body = [], bytearray()
+            for sc, png in zip((1, 2, 3, 4), imgs):
+                sz = 16 * sc
+                dirs.append(_st.pack('<BBBBHHII', sz if sz < 256 else 0, sz if sz < 256 else 0, 0, 0, 1, 32, len(png), off))
+                body.extend(png)
+                off += len(png)
+            return hdr + b''.join(dirs) + bytes(body)
+
+        _bandeja.make_icon = _trex_make_icon
+        g['bandeja'] = _bandeja
+    except Exception:
+        pass
 
     # Achievements, Food Botín & level titles
     logros_botin = logros.BOTIN
@@ -3052,18 +3095,42 @@ def install(g):
         except Exception:
             pass
 
+    def _header_bar_str(val):
+        v = max(0, min(100, int(round(float(val or 0)))))
+        b = int(round(v / 10.0))
+        return f"{'█' * b}{'░' * (10 - b)} {v} %"
+
     def patched_panel_header(self):
         if orig_panel_header:
             orig_panel_header(self)
         try:
             st = self.app.state
-            hig = int(round(st.get('higiene', 100.0)))
+            hig = max(0.0, min(100.0, float(st.get('higiene', 100.0) if st.get('higiene') is not None else 100.0)))
+            animo = st.get('animo') if isinstance(st.get('animo'), dict) else {}
+            conf = max(0.0, min(100.0, float(animo.get('confianza', 60.0) if animo.get('confianza') is not None else 60.0)))
+            car = max(0.0, min(100.0, float(animo.get('carino', 50.0) if animo.get('carino') is not None else 50.0)))
+            hig_tag = 'Impecable' if hig >= 80 else ('Aceptable' if hig >= 45 else ('Sucio' if hig > 0 else 'Muy sucio'))
+            animo_tag = 'Confiado' if conf >= 65 else ('Tranquilo' if conf >= 35 else 'Desconfiado')
+            car_tag = 'Te adora' if car >= 70 else ('Cariñoso' if car >= 40 else 'Indiferente')
+            pet_lbl = getattr(self, 'pet_line', None)
+            if pet_lbl is not None:
+                cur_pl = str(pet_lbl.cget('text') or '')
+                if cur_pl:
+                    new_pl = []
+                    for ln in cur_pl.split('\n'):
+                        if ln.startswith('Comida:'):
+                            new_pl.append(ln)
+                            new_pl.append(f'Higiene: {_header_bar_str(hig)} · {hig_tag}')
+                        elif ln.startswith('Ánimo:'):
+                            new_pl.append(f'Ánimo: {_header_bar_str(conf)} · {animo_tag}')
+                            new_pl.append(f'Cariño: {_header_bar_str(car)} · {car_tag}')
+                        else:
+                            new_pl.append(ln)
+                    pet_lbl.config(text='\n'.join(new_pl))
             _, frame_col, n_pages = tamagtrex_fx.get_album_frame(st, album)
             lbl = getattr(self, 'sub', None)
             if lbl is not None:
                 cur = str(lbl.cget('text') or '')
-                if 'Higiene' not in cur:
-                    cur = f'{cur}  ·  🛁 Higiene: {hig} %'
                 rem = max(0, int(float(st.get('xp_boost_fin', 0.0) or 0.0) - time.time()))
                 if rem > 0 and 'Boost XP' not in cur:
                     bh, bm = divmod(rem // 60, 60)
@@ -3073,11 +3140,19 @@ def install(g):
                 if parent_hdr is not None and hasattr(parent_hdr, 'winfo_children'):
                     if self._portrait_holder is None or not self._portrait_holder.winfo_exists():
                         self._portrait_holder = tk_mod.Frame(parent_hdr, bg=cur_theme['bg'])
-                        self._portrait_holder.pack(side='right', padx=(6, 8), pady=2)
+                        kids = parent_hdr.winfo_children()
+                        pack_kw = {'side': 'right', 'anchor': 'ne', 'padx': (6, 8), 'pady': 2}
+                        if kids and kids[0] is not self._portrait_holder:
+                            pack_kw['before'] = kids[0]
+                        self._portrait_holder.pack(**pack_kw)
                     for ch in list(self._portrait_holder.winfo_children()):
                         ch.destroy()
+                    sprites_mod = g.get('sprites')
+                    if sprites_mod is None:
+                        import sprites as sprites_mod
+                        g['sprites'] = sprites_mod
                     portrait = tamagtrex_fx.draw_portrait_canvas(
-                        tk_mod, self._portrait_holder, self.app, g.get('sprites'), st, cur_theme, frame_col,
+                        tk_mod, self._portrait_holder, self.app, sprites_mod, st, cur_theme, frame_col,
                     )
                     portrait.pack()
         except Exception:
@@ -3676,17 +3751,29 @@ def install(g):
         except Exception:
             pass
         a = self.app
-        theme_btns = [
-            (tdata['label'].split(' (', 1)[0], lambda tid=tkey: a.set_theme(tid), tdata['accent'])
-            for tkey, tdata in tamagtrex_fx.THEMES.items()
-        ]
+        cur_tid = str(a.state.get('tema', tamagtrex_fx.DEFAULT_THEME) or tamagtrex_fx.DEFAULT_THEME)
         self._card(
             cur_theme['accent'],
-            f"🎨 Tema visual retro ({cur_theme['label']})",
-            [('Cambia los colores de la interfaz al vuelo sin perder rendimiento.', cur_theme['fg'], 'normal')],
-            buttons=theme_btns + [('☄ Probar evento sorpresa', a.trigger_surprise_event, cur_theme['gold'])],
+            f"🎨 Tema visual ({cur_theme['label']})",
+            [(f"Elige entre {len(tamagtrex_fx.THEMES)} estilos de colores al instante sin perder rendimiento.", cur_theme['fg'], 'normal')],
+            buttons=[('☄ Probar evento sorpresa', a.trigger_surprise_event, cur_theme['gold'])],
             title_fg=cur_theme['accent'],
         )
+        tgrid = tk_mod.Frame(self.inner, bg=cur_theme['bg2'], padx=8, pady=8)
+        tgrid.pack(fill='x', padx=8, pady=(0, 8))
+        for col_i in range(4):
+            tgrid.columnconfigure(col_i, weight=1, uniform='themes')
+        for idx_t, (tkey, tdata) in enumerate(tamagtrex_fx.THEMES.items()):
+            short_n = tdata['label'].split(' (', 1)[0]
+            if tkey == cur_tid:
+                short_n = f'{short_n} ✔'
+            b = tk_mod.Button(
+                tgrid, text=short_n, command=lambda tid=tkey: a.set_theme(tid),
+                bg=tdata['accent'], fg=tdata['bg'], activebackground=tdata['accent2'],
+                activeforeground=tdata['bg'], relief='flat', cursor='hand2',
+                font=(FONT, 8, 'bold'), padx=6, pady=4,
+            )
+            b.grid(row=idx_t // 4, column=idx_t % 4, sticky='ew', padx=3, pady=3)
         ubox = tk_mod.Frame(self.inner, bg=cur_theme['bg2'], padx=10, pady=8)
         ubox.pack(fill='x', padx=8, pady=(8, 6))
         self._btn(ubox, '🔄 Buscar actualización', lambda: a.check_updates(manual=True), cur_theme['accent'])
