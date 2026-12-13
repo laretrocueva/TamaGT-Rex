@@ -1,6 +1,19 @@
-# 🦖 TamaGT-Rex by Plodi
+<div align="center">
 
-**TamaGT-Rex** es una mascota virtual *pixel-art* de escritorio para Windows (estilo Tamagotchi clásico con interfaz Negro y Verde) que vive sobre tu pantalla, reacciona en tiempo real a tu actividad en el PC y evoluciona desde un pequeño **Huevo Tamagotchi** hasta convertirse en un **Tamagtrex Supremo**.
+# TamaGT-Rex by Plodi — Mascota Virtual Pixel-Art Multiplataforma
+
+**Mascota virtual pixel-art de escritorio y móvil que vive sobre tu pantalla, reacciona en tiempo real a tu actividad y evoluciona en 11 etapas hasta Tamagtrex Supremo.**
+
+[![Releases](https://img.shields.io/github/v/release/laretrocueva/TamaGT-Rex?style=for-the-badge&color=00E676)](https://github.com/laretrocueva/TamaGT-Rex/releases/latest)
+[![Windows](https://img.shields.io/badge/Windows-EXE-0078D6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/laretrocueva/TamaGT-Rex/releases/latest)
+[![macOS](https://img.shields.io/badge/macOS-ZIP-111111?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/laretrocueva/TamaGT-Rex/releases/latest)
+[![Linux](https://img.shields.io/badge/Linux-TAR.GZ-FCC624?style=for-the-badge&logo=linux&logoColor=black)](https://github.com/laretrocueva/TamaGT-Rex/releases/latest)
+[![Android](https://img.shields.io/badge/Android-APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/laretrocueva/TamaGT-Rex/releases/latest)
+[![Python](https://img.shields.io/badge/Python-Pixel%20Art%20RPG-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://github.com/laretrocueva/TamaGT-Rex)
+
+[**Descargar Última Release (Windows EXE + macOS + Linux + Android APK)**](https://github.com/laretrocueva/TamaGT-Rex/releases/latest) · [**Jugar Versión Web / iOS (PWA)**](https://laretrocueva.github.io/TamaGT-Rex-Web/)
+
+</div>
 
 > ✨ *Agradecimientos a @Nat y su inspiración de "Mordisquitos", porque sin él, no hubiese sido posible mi alocada idea de crear TamaGT-Rex.*
 
